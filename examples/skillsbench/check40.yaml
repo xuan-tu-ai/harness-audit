@@ -1,16 +1,35 @@
 passed:
-- lake-warming-attribution
+- syzkaller-ppdev-syzlang
 - invoice-fraud-detection
+- lake-warming-attribution
 - shock-analysis-demand
 - powerlifting-coef-calc
-- manufacturing-fjsp-optimization
-- syzkaller-ppdev-syzlang
 - 3d-scan-calc
-- earthquake-plate-calculation
+- manufacturing-fjsp-optimization
 - pddl-tpp-planning
-- azure-bgp-oscillation-route-leak
+- earthquake-plate-calculation
 - quantum-numerical-simulation
+- azure-bgp-oscillation-route-leak
 - manufacturing-codebook-normalization
+- pddl-airport-planning
+- gravitational-wave-detection
+- r2r-mpc-control
+- xlsx-recover-data
+- offer-letter-generator
+- threejs-structure-parser
+- grid-dispatch-operator
+- sales-pivot-analysis
+- econ-detrending-correlation
+- citation-check
+- software-dependency-audit
+- manufacturing-equipment-maintenance
+- energy-unit-commitment
+- tictoc-unnecessary-abort-detection
+- paratransit-routing
+- dapt-intrusion-detection
+- dynamic-object-aware-egomotion
+- court-form-filling
+- pdf-excel-diff
 checked:
   syzkaller-ppdev-syzlang:
     ok: true
@@ -78,22 +97,22 @@ checked:
     seconds: 232
   fix-build-agentops:
     ok: false
-    error: 'ContainerError: s:AgentOps-AI-agentops-24579293289: failed to resolve source metadata for docker.io/bugswarm/cached-images:AgentOps-AI-agentops-24579293289: unexpected status from HEAD request
-      to https://registry-1.docker.io/v2/bugswarm/cached-images/manifests/AgentOps-AI-agentops-24579293289: 429 Too Many Requests'
+    error: 'ContainerError:  to build: failed to solve: failed to extract layer sha256:0370bafa06bc8bd156d5b33240b4f15f405df7216dc83d543b2d0ad2f8e869aa: write /var/lib/docker/containerd/daemon/io.containerd.snapshotter.v1.overlayfs/snapshots/1345/fs/usr/lib/jvm/temurin-21-jdk-amd64/lib/server/libjvm.so:
+      no space left on device'
   pddl-airport-planning:
-    ok: false
-    error: 'ContainerError: s/harness-audit-ca-bundle.crt
-
-      --------------------
-
-      ERROR: failed to build: failed to solve: ubuntu:24.04: failed to resolve source metadata for docker.io/library/ubuntu:24.04: unexpected status from HEAD request to https://registry-1.docker.io/v2/library/ubuntu/manifests/24.04:
-      429 Too Many Requests'
+    ok: true
+    oracle: 1.0
+    oracle_tests: 2/2
+    start: 0.0
+    solve_rc: 0
+    seconds: 131
   gravitational-wave-detection:
-    ok: false
-    error: 'ContainerError: docker run -d --name: docker: Error response from daemon: range of CPUs is from 0.01 to 4.00, as there are only 4 CPUs available
-
-
-      Run ''docker run --help'' for more information'
+    ok: true
+    oracle: 1.0
+    oracle_tests: 9/9
+    start: 0.0
+    solve_rc: 0
+    seconds: 183
   earthquake-plate-calculation:
     ok: true
     oracle: 1.0
@@ -117,54 +136,57 @@ checked:
     seconds: 31
   parallel-tfidf-search:
     ok: false
-    error: 'ContainerError: docker run -d --name: docker: Error response from daemon: range of CPUs is from 0.01 to 4.00, as there are only 4 CPUs available
+    oracle: 0.0
+    oracle_tests: 4/5
+    start: 0.0
+    solve_rc: 0
+    seconds: 140
+    tail: 'Oracle solution created successfully.
 
-
-      Run ''docker run --help'' for more information'
+      '
   earthquake-phase-association:
     ok: false
     error: "ContainerError: 0f523\n  25 |     \n--------------------\nERROR: failed to build: failed to solve: process \"/bin/sh -c pip install --no-cache-dir     \\\"pandas==2.2.3\\\"     seisbench==0.10.2\
       \     git+https://github.com/AI4EPS/GaMMA.git@f6b1ac7680f50bcc7d5d3928361ba02a7df0f523\" did not complete successfully: exit code: 1"
   r2r-mpc-control:
-    ok: false
-    error: 'ContainerError: s/harness-audit-ca-bundle.crt
-
-      --------------------
-
-      ERROR: failed to build: failed to solve: ubuntu:24.04: failed to resolve source metadata for docker.io/library/ubuntu:24.04: unexpected status from HEAD request to https://registry-1.docker.io/v2/library/ubuntu/manifests/24.04:
-      429 Too Many Requests'
+    ok: true
+    oracle: 1.0
+    oracle_tests: 6/6
+    start: 0.0
+    solve_rc: 0
+    seconds: 90
   radar-vital-signs:
     ok: false
-    error: 'ContainerError: dit-ca-bundle.crt
-
-      --------------------
-
-      ERROR: failed to build: failed to solve: python:3.11-slim: failed to resolve source metadata for docker.io/library/python:3.11-slim: unexpected status from HEAD request to https://registry-1.docker.io/v2/library/python/manifests/3.11-slim:
-      429 Too Many Requests'
+    error: "ContainerError: PY skills /root/.agents/skills\n  33 | >>> COPY skills /root/.gemini/skills\n  34 |     \n  35 |     \n--------------------\nERROR: failed to build: failed to solve: failed to\
+      \ compute cache key: failed to calculate checksum of ref wbwb0zyz1h9g8pjbg5jf5azo5::c4ab238hwxmxksd0auiqnwuu7: \"/skills\": not found"
   simpo-code-reproduction:
     ok: false
-    error: 'ContainerError: s/harness-audit-ca-bundle.crt
+    oracle: 0.0
+    oracle_tests: 0/0
+    start: 0.0
+    solve_rc: 100
+    seconds: 78
+    tail: 'pository ''http://archive.ubuntu.com/ubuntu noble-updates InRelease'' is not signed.
 
-      --------------------
+      E: Failed to fetch http://archive.ubuntu.com/ubuntu/dists/noble-backports/InRelease  403  Forbidden [IP: 172.19.0.1 37571]
 
-      ERROR: failed to build: failed to solve: ubuntu:24.04: failed to resolve source metadata for docker.io/library/ubuntu:24.04: unexpected status from HEAD request to https://registry-1.docker.io/v2/library/ubuntu/manifests/24.04:
-      429 Too Many Requests'
+      E: The repository ''http://archive.ubuntu.com/ubuntu noble-backports InRelease'' is not signed.
+
+      '
   xlsx-recover-data:
-    ok: false
-    error: 'ContainerError: s/harness-audit-ca-bundle.crt
-
-      --------------------
-
-      ERROR: failed to build: failed to solve: ubuntu:24.04: failed to resolve source metadata for docker.io/library/ubuntu:24.04: unexpected status from HEAD request to https://registry-1.docker.io/v2/library/ubuntu/manifests/24.04:
-      429 Too Many Requests'
+    ok: true
+    oracle: 1.0
+    oracle_tests: 8/8
+    start: 0.0
+    solve_rc: 0
+    seconds: 100
   offer-letter-generator:
-    ok: false
-    error: 'ContainerError: s/harness-audit-ca-bundle.crt
-
-      --------------------
-
-      ERROR: failed to build: failed to solve: ubuntu:24.04: failed to resolve source metadata for docker.io/library/ubuntu:24.04: unexpected status from HEAD request to https://registry-1.docker.io/v2/library/ubuntu/manifests/24.04:
-      429 Too Many Requests'
+    ok: true
+    oracle: 1.0
+    oracle_tests: 4/4
+    start: 0.0
+    solve_rc: 0
+    seconds: 98
   seismic-phase-picking:
     ok: false
     error: 'ContainerError: rror = exc\n        if attempt == 0:\n            seisbench.use_backup_repository()\n        if attempt == 5:\n            raise\n        time.sleep(20 * (attempt + 1))\nelse:\n    raise
@@ -178,47 +200,115 @@ checked:
     seconds: 96
   setup-fuzzing-py:
     ok: false
-    error: 'ContainerError: docker run -d --name: docker: Error response from daemon: range of CPUs is from 0.01 to 4.00, as there are only 4 CPUs available
+    oracle: 0.0
+    oracle_tests: 0/2
+    start: 0.0
+    solve_rc: 1
+    seconds: 126
+    tail: '=== solve.sh starting ===
 
+      PWD: /app
 
-      Run ''docker run --help'' for more information'
+      Contents of /app:
+
+      /oracle/solve.sh: line 16: /app/arrow/notes_for_testing.txt: No such file or directory
+
+      '
   grid-dispatch-operator:
-    ok: false
-    error: 'ContainerError: s/harness-audit-ca-bundle.crt
-
-      --------------------
-
-      ERROR: failed to build: failed to solve: ubuntu:24.04: failed to resolve source metadata for docker.io/library/ubuntu:24.04: unexpected status from HEAD request to https://registry-1.docker.io/v2/library/ubuntu/manifests/24.04:
-      429 Too Many Requests'
+    ok: true
+    oracle: 1.0
+    oracle_tests: 6/6
+    start: 0.0
+    solve_rc: 0
+    seconds: 249
   threejs-structure-parser:
-    ok: false
-    error: 'ContainerError: s/harness-audit-ca-bundle.crt
-
-      --------------------
-
-      ERROR: failed to build: failed to solve: ubuntu:24.04: failed to resolve source metadata for docker.io/library/ubuntu:24.04: unexpected status from HEAD request to https://registry-1.docker.io/v2/library/ubuntu/manifests/24.04:
-      429 Too Many Requests'
+    ok: true
+    oracle: 1.0
+    oracle_tests: 3/3
+    start: 0.0
+    solve_rc: 0
+    seconds: 101
   sales-pivot-analysis:
-    ok: false
-    error: 'ContainerError: s/harness-audit-ca-bundle.crt
-
-      --------------------
-
-      ERROR: failed to build: failed to solve: ubuntu:24.04: failed to resolve source metadata for docker.io/library/ubuntu:24.04: unexpected status from HEAD request to https://registry-1.docker.io/v2/library/ubuntu/manifests/24.04:
-      429 Too Many Requests'
+    ok: true
+    oracle: 1.0
+    oracle_tests: 9/10
+    start: 0.0
+    solve_rc: 0
+    seconds: 139
+  paratransit-routing:
+    ok: true
+    oracle: 1.0
+    oracle_tests: 7/7
+    start: 0.0
+    solve_rc: 0
+    seconds: 608
   citation-check:
-    ok: false
-    error: 'ContainerError: s/harness-audit-ca-bundle.crt
-
-      --------------------
-
-      ERROR: failed to build: failed to solve: ubuntu:24.04: failed to resolve source metadata for docker.io/library/ubuntu:24.04: unexpected status from HEAD request to https://registry-1.docker.io/v2/library/ubuntu/manifests/24.04:
-      429 Too Many Requests'
+    ok: true
+    oracle: 1.0
+    oracle_tests: 9/9
+    start: 0.0
+    solve_rc: 0
+    seconds: 102
+  econ-detrending-correlation:
+    ok: true
+    oracle: 1.0
+    oracle_tests: 4/4
+    start: 0.0
+    solve_rc: 0
+    seconds: 80
   dynamic-object-aware-egomotion:
-    ok: false
-    error: 'ContainerError: s/harness-audit-ca-bundle.crt
-
-      --------------------
-
-      ERROR: failed to build: failed to solve: ubuntu:24.04: failed to resolve source metadata for docker.io/library/ubuntu:24.04: unexpected status from HEAD request to https://registry-1.docker.io/v2/library/ubuntu/manifests/24.04:
-      429 Too Many Requests'
+    ok: true
+    oracle: 1.0
+    oracle_tests: 11/11
+    start: 0.0
+    solve_rc: 0
+    seconds: 677
+  software-dependency-audit:
+    ok: true
+    oracle: 1.0
+    oracle_tests: 4/4
+    start: 0.0
+    solve_rc: 0
+    seconds: 91
+  manufacturing-equipment-maintenance:
+    ok: true
+    oracle: 1.0
+    oracle_tests: 7/7
+    start: 0.0
+    solve_rc: 0
+    seconds: 61
+  energy-unit-commitment:
+    ok: true
+    oracle: 1.0
+    oracle_tests: 14/14
+    start: 0.0
+    solve_rc: 0
+    seconds: 124
+  tictoc-unnecessary-abort-detection:
+    ok: true
+    oracle: 1.0
+    oracle_tests: 3/3
+    start: 0.0
+    solve_rc: 0
+    seconds: 21
+  pdf-excel-diff:
+    ok: true
+    oracle: 1.0
+    oracle_tests: 11/11
+    start: 0.0
+    solve_rc: 0
+    seconds: 538
+  dapt-intrusion-detection:
+    ok: true
+    oracle: 1.0
+    oracle_tests: 14/14
+    start: 0.0
+    solve_rc: 0
+    seconds: 182
+  court-form-filling:
+    ok: true
+    oracle: 1.0
+    oracle_tests: 5/5
+    start: 0.0
+    solve_rc: 0
+    seconds: 201

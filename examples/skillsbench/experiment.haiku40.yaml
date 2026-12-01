@@ -1,0 +1,23 @@
+# Do SkillsBench's curated Skills help Claude Code with Claude Haiku 5.5? 40 tasks, 3 runs per task and arm.
+# Tasks: the first 40 tasks of order40.txt (SkillsBench tasks without a browser or GPU, shuffled with seed
+# 20261201) whose reference solution scores 1 and untouched start state 0 under the network policy below;
+# see check40.yaml and selection40.yaml. Import them with
+#   python scripts/import_skillsbench.py <skillsbench clone at 2adce5ab404c> examples/skillsbench/tasks40 \
+#     --list examples/skillsbench/selection40.yaml
+experiment: skillsbench40-haiku-5-5
+baseline: harness_a (Claude Code, no Skills)
+round: 1
+model: claude-haiku-5-5
+adapter: claude_agent_sdk
+adapter_options:
+  api_key_env: CLAUDE_API_KEY   # the name of the variable, never the key
+tasks_dir: tasks40
+harness_a: harness_a
+harness_b: harness_b
+seeds: 3
+aa: false
+splits: [report]
+per_run_max_usd: 1.00
+timeout_s: 1800
+container_allow_hosts: [api.anthropic.com, pypi.org, files.pythonhosted.org]
+container_prune_images: true   # build each image on first use, delete it after the task's last run
