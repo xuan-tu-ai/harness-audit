@@ -16,6 +16,7 @@ With ``--order``, tasks are checked in that order and checking stops once ``--wa
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 import threading
 import time
@@ -85,12 +86,16 @@ def main() -> int:
     ap.add_argument("--remove-images", action="store_true")
     ap.add_argument("--report", type=Path)
     ap.add_argument("--skip-empty", action="store_true", help="do not score the untouched start state")
+    ap.add_argument(
+        "--resume", action="store_true", help="keep results in --report, except failures of the host (rate limits, CPUs)"
+    )
     a = ap.parse_args()
     if a.order:
         names = [n.strip() for n in a.order.read_text().splitlines() if n.strip()]
         tasks = [load_task(a.tasks_dir / n) for n in names]
     else:
         tasks = [t for t in load_tasks(a.tasks_dir) if t.in_container and (not a.only or t.id.split("/")[-1] in a.only)]
+    order = [t.root.name for t in tasks]
     upstream = host_proxy() or "-"
     gate, open_gate = NetworkGate(DEFAULT_ALLOW_HOSTS, upstream), NetworkGate(["*"], upstream)
     gate.start()
@@ -99,6 +104,13 @@ def main() -> int:
     lock = threading.Lock()
     passed: list[str] = []
     report: dict[str, dict] = {}
+    if a.resume and a.report and a.report.exists():
+        old = (yaml.safe_load(a.report.read_text()) or {}).get("checked", {})
+        host = re.compile(r"429 Too Many Requests|range of CPUs|Cannot connect to the Docker daemon")
+        report = {n: i for n, i in old.items() if not host.search(str(i.get("error", "")))}
+        passed = [t.root.name for t in tasks if report.get(t.root.name, {}).get("ok")]
+        tasks = [t for t in tasks if t.root.name not in report]
+        print(f"resuming: {len(report)} kept ({len(passed)} passed), {len(tasks)} to check", flush=True)
 
     def work(t: Task) -> None:
         with lock:
@@ -118,7 +130,7 @@ def main() -> int:
                 passed.append(name)
             print(f"{'OK ' if ok else 'BAD'} {t.id:44s} {info}", flush=True)
             if a.report:
-                ordered = {n.root.name: report[n.root.name] for n in tasks if n.root.name in report}
+                ordered = {n: report[n] for n in order if n in report}
                 a.report.write_text(yaml.safe_dump({"passed": passed, "checked": ordered}, sort_keys=False, width=200))
 
     try:

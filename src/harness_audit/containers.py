@@ -230,7 +230,8 @@ class TaskContainer:
         image = build_image(task, ca_bundle=ca_bundle, proxy=host_proxy())
         name = f"harness-audit-{uuid.uuid4().hex[:12]}"
         args = ["run", "-d", "--name", name, "--network", INTERNAL_NETWORK]
-        args += ["--cpus", str(spec.cpus), "--memory", f"{spec.memory_mb}m", "--entrypoint", "sleep"]
+        cpus = min(spec.cpus, float(os.cpu_count() or 1))  # a task may ask for more CPUs than the host has
+        args += ["--cpus", str(cpus), "--memory", f"{spec.memory_mb}m", "--entrypoint", "sleep"]
         for host, inside in (mounts or {}).items():
             args += ["-v", f"{host}:{inside}:ro"]
         docker(*args, image, "infinity")
