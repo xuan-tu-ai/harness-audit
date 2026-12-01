@@ -65,6 +65,7 @@ from ..schema import Event, Usage
 from .base import AdapterResult, FatalAdapterError, RunRequest
 
 SUMMARY_MAX = 160
+MAX_BUFFER_BYTES = 64 * 1024 * 1024
 BASH_SUMMARY_MAX = 4000
 """Shell commands are kept longer: agents often chain several rubric steps (write a file, run its tests)
 into one command, and a 160-character cut hid the later steps from the adherence grader."""
@@ -449,7 +450,7 @@ def status_of(msg: Any) -> str:
 class ClaudeAgentSDKAdapter:
     """Runs a task with ``claude_agent_sdk.query`` and records activation events via hooks."""
 
-    id = "claude_agent_sdk/3"
+    id = "claude_agent_sdk/3"  # unchanged by max_buffer_size: runs that worked are the same runs
 
     def __init__(
         self,
@@ -557,6 +558,9 @@ class ClaudeAgentSDKAdapter:
             cwd=str(req.workdir),
             model=req.model,
             max_turns=cfg.max_turns,
+            # Tool results (a long file read, a big command output) can exceed the SDK's 1 MB default for one
+            # stream message; the run then dies with "JSON message exceeded maximum buffer size".
+            max_buffer_size=MAX_BUFFER_BYTES,
             max_budget_usd=self.sdk_max_budget_usd if self.sdk_max_budget_usd is not None else req.max_budget_usd,
             hooks={
                 "PreToolUse": [HookMatcher(matcher=None, hooks=[recorder.pre_tool_use])],
@@ -641,8 +645,8 @@ class ClaudeAgentSDKAdapter:
             status, error = "error", f"{type(e).__name__}: {str(e)[:300]}"
             if FATAL_API.search(str(e)):
                 raise FatalAdapterError(f"the model endpoint refused the run: {str(e)[:300]}") from e
-            if "API Error" in str(e):
-                status = "api_error"
+            if "API Error" in str(e) or "maximum buffer size" in str(e):
+                status = "api_error"  # the endpoint or the SDK transport failed, not the agent: not scored
         finally:
             shutil.rmtree(config_dir, ignore_errors=True)
         wall = time.monotonic() - t0
