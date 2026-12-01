@@ -9,6 +9,7 @@ cost nothing. When a run reports no cost, its reservation is counted as spent.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import re
 import shutil
@@ -171,6 +172,8 @@ class Runner:
         self._ca: Path | None = None
         self._build_locks: dict[str, asyncio.Lock] = {}
         self._jobs_left: Counter[str] = Counter()
+        self._task_order: list[Task] = []
+        self._prefetched: dict[str, asyncio.Task[None]] = {}
 
     @property
     def adapter(self) -> Adapter:
@@ -279,6 +282,7 @@ class Runner:
                 preflight()
         container_tasks = sorted({j.task.id: j.task for j in todo if j.task.in_container}.values(), key=lambda t: t.id)
         self._jobs_left = Counter(j.task.id for j in todo if j.task.in_container)
+        self._task_order = list({j.task.id: j.task for j in todo if j.task.in_container}.values())
         if container_tasks:
             await self._prepare_containers(container_tasks, progress)
         try:
@@ -444,15 +448,31 @@ class Runner:
         from .containers import build_image, host_proxy
 
         c = self.exp.config
+
+        async def ensure_built(task: Task) -> None:
+            async with self._build_locks.setdefault(task.id, asyncio.Lock()):
+                await asyncio.to_thread(build_image, task, 3600, self._ca, host_proxy())
+
         try:
-            async with self._build_locks.setdefault(j.task.id, asyncio.Lock()):
-                await asyncio.to_thread(build_image, j.task, 3600, self._ca, host_proxy())
+            await ensure_built(j.task)
+            if c.container_prune_images:
+                # Build the next task's image while this one runs (images are built one task at a time).
+                ids = [t.id for t in self._task_order]
+                k = ids.index(j.task.id) if j.task.id in ids else -1
+                if 0 <= k < len(ids) - 1:
+                    nxt = self._task_order[k + 1]
+                    if nxt.id not in self._prefetched:
+                        self._prefetched[nxt.id] = asyncio.create_task(ensure_built(nxt))
             return await self._run_in_container(j, budget)
         finally:
             self._jobs_left[j.task.id] -= 1
             if c.container_prune_images and self._jobs_left[j.task.id] <= 0:
                 from .containers import remove_image
 
+                # Only this task's image; build cache is pruned too, so wait for a prefetch in flight.
+                for pending in [t for t in self._prefetched.values() if not t.done()]:
+                    with contextlib.suppress(Exception):  # a failed prefetch is retried by the task's own job
+                        await asyncio.shield(pending)
                 await asyncio.to_thread(remove_image, j.task, self._ca)
 
     async def _run_in_container(self, j: Job, budget: float) -> RunRecord | None:
