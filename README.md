@@ -226,6 +226,10 @@ it).
 
 ## Dogfood results
 
+**Claude Haiku 5.5, same ten SkillsBench tasks (2026-12-01)**: pass rate A 11/30, B 16/30 (+0.167, CI
+[−0.167, +0.433], not resolved), $0.58. Skills helped on 6 tasks and hurt on 2 (`pptx-reference-formatting`
+3/3 → 0/3). Details: [docs/results/skillsbench-haiku-2026-12-01.md](docs/results/skillsbench-haiku-2026-12-01.md).
+
 **Claude Opus 5.5, ten SkillsBench tasks (2026-12-01)**: Claude Code with and without each task's curated
 Skills, in the task's own Docker container with network only to the model endpoint and PyPI, 3 runs per
 task and arm, $11.17. Pass rate A 16/30, B 17/30 (paired difference +0.033, CI [−0.20, +0.30]); one task,
