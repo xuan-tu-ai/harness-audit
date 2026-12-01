@@ -87,7 +87,7 @@ def main() -> int:
     ap.add_argument("--report", type=Path)
     ap.add_argument("--skip-empty", action="store_true", help="do not score the untouched start state")
     ap.add_argument(
-        "--resume", action="store_true", help="keep results in --report, except failures of the host (rate limits, CPUs)"
+        "--resume", action="store_true", help="keep results in --report, except failures of the host (rate limits, CPUs, disk, image builds)"
     )
     a = ap.parse_args()
     if a.order:
@@ -106,7 +106,11 @@ def main() -> int:
     report: dict[str, dict] = {}
     if a.resume and a.report and a.report.exists():
         old = (yaml.safe_load(a.report.read_text()) or {}).get("checked", {})
-        host = re.compile(r"429 Too Many Requests|range of CPUs|Cannot connect to the Docker daemon")
+        # Failures of the host, not the task: rate limits, CPUs, a full disk. Any failed image build is checked
+        # again too, since a full disk also shows up as apt or pip failing mid-build.
+        host = re.compile(
+            r"429 Too Many Requests|range of CPUs|Cannot connect to the Docker daemon|no space left|failed to build"
+        )
         report = {n: i for n, i in old.items() if not host.search(str(i.get("error", "")))}
         passed = [t.root.name for t in tasks if report.get(t.root.name, {}).get("ok")]
         tasks = [t for t in tasks if t.root.name not in report]

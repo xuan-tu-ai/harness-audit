@@ -32,6 +32,13 @@ passed:
 - pdf-excel-diff
 - weighted-gdp-calc
 - mars-clouds-clustering
+- sec-financial-report
+- adaptive-cruise-control
+- financial-modeling-qa
+- dialogue-parser
+- hvac-control
+- civ6-adjacency-optimizer
+- llm-prefix-cache-replay
 checked:
   syzkaller-ppdev-syzlang:
     ok: true
@@ -321,6 +328,10 @@ checked:
     start: 0.0
     solve_rc: 0
     seconds: 314
+  multilingual-video-dubbing:
+    ok: false
+    error: 'ContainerError: /tmpmounts/containerd-mount919043982/opt/venv/lib/python3.12/site-packages/en_core_web_sm/en_core_web_sm-3.8.0/tok2vec/model: write /var/lib/docker/containerd/daemon/io.containerd.content.v1.content/ingest/f0e054096a31eda85487114ffb45fdd584bdc77fc8dd47d760d0eee3100eb88d/data:
+      no space left on device'
   mars-clouds-clustering:
     ok: true
     oracle: 1.0
@@ -328,3 +339,124 @@ checked:
     start: 0.0
     solve_rc: 0
     seconds: 192
+  sec-financial-report:
+    ok: true
+    oracle: 1.0
+    oracle_tests: 2/2
+    start: 0.0
+    solve_rc: 0
+    seconds: 176
+  python-scala-translation:
+    ok: false
+    error: 'ContainerError: -
+
+      ERROR: failed to build: failed to solve: process "/bin/sh -c curl -fL https://github.com/coursier/coursier/releases/download/v2.1.25-M23/cs-x86_64-pc-linux.gz | gzip -d > cs && chmod +x cs && ./cs
+      setup --yes && ./cs install scala:2.13.12 scalac:2.13.12" did not complete successfully: exit code: 1'
+  financial-modeling-qa:
+    ok: true
+    oracle: 1.0
+    oracle_tests: 4/4
+    start: 0.0
+    solve_rc: 0
+    seconds: 140
+  adaptive-cruise-control:
+    ok: true
+    oracle: 1.0
+    oracle_tests: 12/12
+    start: 0.0
+    solve_rc: 0
+    seconds: 89
+  fix-build-google-auto:
+    ok: false
+    error: 'ContainerError: -----------------
+
+      ERROR: failed to build: failed to solve: failed to compute cache key: failed to copy: failed to send write: write /var/lib/docker/containerd/daemon/io.containerd.content.v1.content/ingest/00a0a4cd6a2e85a2733f8e4277cb13dc099c2a2377fc681f37a3cd7b4c2080fc/data:
+      no space left on device'
+  dialogue-parser:
+    ok: true
+    oracle: 1.0
+    oracle_tests: 6/6
+    start: 0.0
+    solve_rc: 0
+    seconds: 37
+  video-silence-remover:
+    ok: false
+    error: 'ContainerError: ailed to build: failed to solve: failed to extract layer sha256:9a97bff8eb4f00ed9e6720b3a5e09c5f01adc7d3b29fe4569399c18b782f0105: write /var/lib/docker/containerd/daemon/io.containerd.snapshotter.v1.overlayfs/snapshots/2133/fs/usr/lib/x86_64-linux-gnu/libavfilter.so.10.5.100:
+      no space left on device'
+  spring-boot-jakarta-migration:
+    ok: false
+    error: "ContainerError:  \"https://get.sdkman.io\" | bash\n  26 |     \n  27 |     # Install Java 8 (for verifying original code compiles) and Java 21 (target)\n--------------------\nERROR: failed to\
+      \ build: failed to solve: process \"/bin/sh -c curl -s \\\"https://get.sdkman.io\\\" | bash\" did not complete successfully: exit code: 22"
+  paper-anonymizer:
+    ok: false
+    error: "ContainerError: ists/*\n  17 |     \n--------------------\nERROR: failed to build: failed to solve: process \"/bin/sh -c apt-get update && apt-get install -y     python3     python3-pip    \
+      \ python3-venv     curl     wget     poppler-utils     && rm -rf /var/lib/apt/lists/*\" did not complete successfully: exit code: 100"
+  mario-coin-counting:
+    ok: false
+    error: "ContainerError: ists/*\n  17 |     \n--------------------\nERROR: failed to build: failed to solve: process \"/bin/sh -c apt-get update && apt-get install -y     python3     python3-pip    \
+      \ python3-venv     ffmpeg     wget     imagemagick     && rm -rf /var/lib/apt/lists/*\" did not complete successfully: exit code: 100"
+  ada-bathroom-plan-repair:
+    ok: false
+    error: "ContainerError: \\\n   9 | >>>     && rm -rf /var/lib/apt/lists/*\n  10 |     \n--------------------\nERROR: failed to build: failed to solve: process \"/bin/sh -c apt-get update && apt-get\
+      \ install -y --no-install-recommends     python3-pip     && rm -rf /var/lib/apt/lists/*\" did not complete successfully: exit code: 100"
+  fix-druid-loophole-cve:
+    ok: false
+    error: 'ContainerError: R: failed to build: failed to solve: process "/bin/sh -c apt-get update && apt-get install -y     openjdk-8-jdk     python3     python3-pip     wget     curl     git     maven     patch     vim     net-tools     procps     &&
+      rm -rf /var/lib/apt/lists/*" did not complete successfully: exit code: 100'
+  hvac-control:
+    ok: true
+    oracle: 1.0
+    oracle_tests: 7/7
+    start: 0.0
+    solve_rc: 0
+    seconds: 38
+  exceltable-in-ppt:
+    ok: false
+    error: "ContainerError: 13 | >>>     && rm -rf /var/lib/apt/lists/*\n  14 |     \n--------------------\nERROR: failed to build: failed to solve: process \"/bin/sh -c apt-get update && apt-get install\
+      \ -y     python3     python3-pip     libreoffice     && rm -rf /var/lib/apt/lists/*\" did not complete successfully: exit code: 100"
+  reserves-at-risk-calc:
+    ok: false
+    error: "ContainerError:  |     \n--------------------\nERROR: failed to build: failed to solve: process \"/bin/sh -c apt-get update && apt-get install -y     python3     python3-pip     python3-venv\
+      \     libreoffice     gnumeric     curl     wget     && rm -rf /var/lib/apt/lists/*\" did not complete successfully: exit code: 100"
+  civ6-adjacency-optimizer:
+    ok: true
+    oracle: 1.0
+    oracle_tests: 8/10
+    start: 0.0
+    solve_rc: 0
+    seconds: 14
+  protein-expression-analysis:
+    ok: false
+    error: "ContainerError: ts/*\n  16 |     \n--------------------\nERROR: failed to build: failed to solve: process \"/bin/sh -c apt-get update && apt-get install -y     python3     python3-pip     python3-venv\
+      \     curl     libreoffice     gnumeric     && rm -rf /var/lib/apt/lists/*\" did not complete successfully: exit code: 100"
+  jax-computing-basics:
+    ok: false
+    error: "ContainerError: umpy==2.4.1\n  35 |     \n--------------------\nERROR: failed to build: failed to solve: process \"/bin/sh -c pip3 install --break-system-packages     requests==2.32.3     bibtexparser==1.4.2\
+      \     pyyaml==6.0.3     jax==0.8.2     jaxlib==0.8.2     numpy==2.4.1\" did not complete successfully: exit code: 2"
+  lab-unit-harmonization:
+    ok: false
+    error: 'ContainerError: led to copy: /var/lib/docker/containerd/daemon/tmpmounts/containerd-mount3357983192/usr/share/perl/5.40.1/Module/Metadata.pm: write /var/lib/docker/containerd/daemon/io.containerd.content.v1.content/ingest/6d526a5241d0e86539fd9af1bc446c7e0006b62040391d8c4aa50ec40e1ade03/data:
+      no space left on device'
+  suricata-custom-exfil:
+    ok: false
+    error: "ContainerError:    \n--------------------\nERROR: failed to build: failed to solve: process \"/bin/sh -c dnf -y install     python3     python3-pip     jq     curl-minimal     tar     xz   \
+      \  wireshark-cli     ca-certificates     && dnf clean all     && rm -rf /var/cache/dnf\" did not complete successfully: exit code: 1"
+  shock-analysis-supply:
+    ok: false
+    error: "ContainerError: m -rf /var/lib/apt/lists/*\n  15 |     \n--------------------\nERROR: failed to build: failed to solve: process \"/bin/sh -c apt-get update && apt-get install -y     python3\
+      \     python3-pip     python3-venv     libreoffice     && rm -rf /var/lib/apt/lists/*\" did not complete successfully: exit code: 100"
+  organize-messy-files:
+    ok: false
+    error: 'ContainerError: es=5 \\\n            --timeout=30 \\\n            -O \"$paper\" \"$url\"\n    fi\ndone\n\ncount=\"$(find /root/papers/all -maxdepth 1 -type f | wc -l)\"\nif [ \"$count\" -ne
+      100 ]; then\n    echo \"Expected 100 papers, found $count\" >&2\n    exit 1\nfi\n" did not complete successfully: exit code: 3'
+  glm-lake-mendota:
+    ok: false
+    error: "ContainerError: \\\n  18 | >>>     netCDF4==1.6.5 \\\n  19 | >>>     scipy==1.10.1\n  20 |     WORKDIR /root\n--------------------\nERROR: failed to build: failed to solve: process \"/bin/sh\
+      \ -c pip3 install     pandas==2.0.3     numpy==1.24.4     netCDF4==1.6.5     scipy==1.10.1\" did not complete successfully: exit code: 1"
+  llm-prefix-cache-replay:
+    ok: true
+    oracle: 1.0
+    oracle_tests: 6/6
+    start: 0.0
+    solve_rc: 0
+    seconds: 15

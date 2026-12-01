@@ -167,7 +167,9 @@ def build_image(task: Task, timeout: float = 3600, ca_bundle: Path | None = None
 def remove_image(task: Task, ca_bundle: Path | None = None) -> None:
     """Delete a task image and unused build cache (for runs over more tasks than the disk holds images)."""
     docker("rmi", "-f", image_tag(task, ca_bundle), check=False)
-    docker("builder", "prune", "-f", check=False)
+    # All build cache, not only dangling entries: the cache of finished builds is what fills the disk
+    # (19 GB after ~60 task images). Base images pulled into the image store are kept.
+    docker("builder", "prune", "-af", check=False)
 
 
 class NetworkGate:
