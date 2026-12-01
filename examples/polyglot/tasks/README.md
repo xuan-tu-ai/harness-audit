@@ -68,3 +68,10 @@ are noisy (the discarded calibration gave several different scores for the same 
 | two-bucket | 1.00 | 1.00 | 1.00 | retention |
 | variable-length-quantity | 1.00 | 1.00 | 1.00 | retention |
 | zebra-puzzle | 1.00 | 1.00 | 1.00 | retention |
+
+## Claude Opus 5.5 (2026-12-01)
+
+A baseline-only calibration with `claude-opus-5-5` (Claude Code, isolated, 2 runs per exercise, all 34
+exercises, $3.82) scored **1.00 in all 68 runs**. The 72 scored runs of
+`experiment.anthropic-opus.yaml` on the report split scored 1.00 in 70 of 72. For Opus these exercises are
+saturated: none is left with room for a skill to help, so no Opus report split can be chosen from them.
