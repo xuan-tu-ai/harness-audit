@@ -30,6 +30,8 @@ passed:
 - dynamic-object-aware-egomotion
 - court-form-filling
 - pdf-excel-diff
+- weighted-gdp-calc
+- mars-clouds-clustering
 checked:
   syzkaller-ppdev-syzlang:
     ok: true
@@ -312,3 +314,17 @@ checked:
     start: 0.0
     solve_rc: 0
     seconds: 201
+  weighted-gdp-calc:
+    ok: true
+    oracle: 1.0
+    oracle_tests: 27/27
+    start: 0.0
+    solve_rc: 0
+    seconds: 314
+  mars-clouds-clustering:
+    ok: true
+    oracle: 1.0
+    oracle_tests: 8/8
+    start: 0.0
+    solve_rc: 0
+    seconds: 192
