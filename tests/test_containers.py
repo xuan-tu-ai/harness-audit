@@ -110,18 +110,19 @@ def test_adapter_runs_the_cli_inside_the_container(tmp_path: Path) -> None:
         assert "docker exec -i -w /root" in wrapper and "harness-audit-x /opt/harness-audit/claude" in wrapper
         assert "HARNESS_AUDIT_ALLOW_HOSTS" not in opts.env  # the container is the isolation
     a.install_in_container(req)
-    assert Ctr.copied[-1] == (task.skills_dir / "toy-skill", "/root/.claude/skills/toy-skill")
+    assert Ctr.copied[-1] == (task.skills_dir / "toy-skill", mod.CONTAINER_SKILLS + "/toy-skill")
+    assert opts.setting_sources == ["user", "project"]  # the container's config dir holds only these skills
 
 
 def test_task_skill_events() -> None:
     pytest.importorskip("claude_agent_sdk")
     from harness_audit.adapters import claude_agent_sdk as mod
 
-    rec = mod.TraceRecorder(load_harness(SB / "harness_b"), Path("/root"), ["pptx"])
+    rec = mod.TraceRecorder(load_harness(SB / "harness_b"), Path("/root"), ["pptx"], mod.CONTAINER_SKILLS)
     rec.on_init({"skills": ["pptx", "debug"]})
     asyncio.run(rec.pre_tool_use({"tool_name": "Skill", "tool_input": {"skill": "pptx"}}, "1", None))
     asyncio.run(
-        rec.pre_tool_use({"tool_name": "Read", "tool_input": {"file_path": "/root/.claude/skills/pptx/ooxml.md"}}, "2", None)
+        rec.pre_tool_use({"tool_name": "Read", "tool_input": {"file_path": mod.CONTAINER_SKILLS + "/pptx/ooxml.md"}}, "2", None)
     )
     kinds = [(e.type, e.artifact) for e in rec.events]
     assert kinds.count(("artifact_loaded", TASK_SKILLS)) == 1 and kinds.count(("artifact_reached", TASK_SKILLS)) == 2

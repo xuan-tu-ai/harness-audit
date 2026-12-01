@@ -78,6 +78,7 @@ FATAL_API = re.compile(r"API Error: (401|402|403)\b")
 ISOLATE_SCRIPT = Path(__file__).with_name("isolate.sh")
 CONTAINER_CLI = "/opt/harness-audit/claude"
 CONTAINER_CONFIG_DIR = "/tmp/harness-audit-claude-config"
+CONTAINER_SKILLS = CONTAINER_CONFIG_DIR + "/skills"
 CONTAINER_WRAPPER = """#!/bin/sh
 # Run the Claude CLI inside a task container (written by harness-audit for one run).
 # Variables are passed by name, so no value (the API key included) is written to this file.
@@ -231,10 +232,13 @@ def _skill_name(tool_input: dict[str, Any]) -> str | None:
 class TraceRecorder:
     """Turns SDK messages and hook calls into harness-audit events."""
 
-    def __init__(self, harness: Harness, workdir: Path, task_skills: list[str] | None = None) -> None:
+    def __init__(
+        self, harness: Harness, workdir: Path, task_skills: list[str] | None = None, skills_root: str | None = None
+    ) -> None:
         self.harness = harness
         self.workdir = workdir
         self.task_skills = list(task_skills or [])
+        self.skills_root = skills_root  # absolute directory the skills were installed in, if not <workdir>/.claude/skills
         self.t0 = time.monotonic()
         self.events: list[Event] = []
         self.tool_calls = 0
@@ -373,8 +377,11 @@ class TraceRecorder:
                 return TASK_SKILLS, f"Skill tool invoked: {skill}"
             return None
         if name == "Read":
-            rel = _rel(str(tool_input.get("file_path", "")), self.workdir)
+            path = str(tool_input.get("file_path", ""))
+            rel = _rel(path, self.workdir)
             prefix = SKILLS_DIR.as_posix() + "/"
+            if self.skills_root and path.startswith(self.skills_root.rstrip("/") + "/"):
+                rel, prefix = path, self.skills_root.rstrip("/") + "/"
             if rel.startswith(prefix):
                 inner = rel[len(prefix) :]
                 skill = inner.split("/", 1)[0]
@@ -442,7 +449,7 @@ def status_of(msg: Any) -> str:
 class ClaudeAgentSDKAdapter:
     """Runs a task with ``claude_agent_sdk.query`` and records activation events via hooks."""
 
-    id = "claude_agent_sdk/2"
+    id = "claude_agent_sdk/3"
 
     def __init__(
         self,
@@ -510,9 +517,11 @@ class ClaudeAgentSDKAdapter:
         return out
 
     def install_in_container(self, req: RunRequest) -> None:
+        """Skills go to the run's own config dir as user skills: when the working directory is the home
+        directory (/root in most task images), the CLI does not load <cwd>/.claude/skills as project skills."""
         ctr = req.container
         for name, src in self.skill_sources(req).items():
-            ctr.copy_in(src, f"{ctr.workdir.rstrip('/')}/{SKILLS_DIR.as_posix()}/{name}")
+            ctr.copy_in(src, f"{CONTAINER_SKILLS}/{name}")
 
     def install(self, harness: Harness, workdir: Path) -> None:
         """Copy the harness's skills into the workdir where the CLI discovers project skills."""
@@ -541,7 +550,9 @@ class ClaudeAgentSDKAdapter:
             tools=tools,
             allowed_tools=tools,
             permission_mode="dontAsk",
-            setting_sources=["project"],
+            # In a container the config dir is fresh and holds only the installed skills, so user settings
+            # are safe to load; on the host they are the person's own and stay out.
+            setting_sources=["user", "project"] if req.container is not None else ["project"],
             skills=skills,
             cwd=str(req.workdir),
             model=req.model,
@@ -588,7 +599,7 @@ class ClaudeAgentSDKAdapter:
         if req.container is not None:
             await asyncio.to_thread(self.install_in_container, req)
             task_skills = req.task.skill_names if req.harness.config.task_skills else []
-            rec = TraceRecorder(req.harness, Path(req.container.workdir), task_skills)
+            rec = TraceRecorder(req.harness, Path(req.container.workdir), task_skills, CONTAINER_SKILLS)
         else:
             self.install(req.harness, req.workdir)
             rec = TraceRecorder(req.harness, req.workdir)
