@@ -72,6 +72,9 @@ class ExperimentConfig(BaseModel):
         None,
         description="hosts a container task's agent may reach over HTTPS (default: api.anthropic.com and PyPI)",
     )
+    container_prune_images: bool = Field(
+        False, description="build each task image when its first run starts and delete it after its last run"
+    )
     container_upstream_proxy: str = Field(
         "auto", description="HTTP proxy the container gates forward through: 'auto' (the host's HTTPS_PROXY), a URL, or '-'"
     )
@@ -166,6 +169,8 @@ class Runner:
         self._gate: Any = None
         self._open_gate: Any = None
         self._ca: Path | None = None
+        self._build_locks: dict[str, asyncio.Lock] = {}
+        self._jobs_left: Counter[str] = Counter()
 
     @property
     def adapter(self) -> Adapter:
@@ -273,6 +278,7 @@ class Runner:
             if preflight is not None:
                 preflight()
         container_tasks = sorted({j.task.id: j.task for j in todo if j.task.in_container}.values(), key=lambda t: t.id)
+        self._jobs_left = Counter(j.task.id for j in todo if j.task.in_container)
         if container_tasks:
             await self._prepare_containers(container_tasks, progress)
         try:
@@ -300,6 +306,9 @@ class Runner:
         self._ca = host_ca_bundle()
         if self._ca is not None:
             progress(f"task images trust the host CA bundle {self._ca}")
+        if c.container_prune_images:
+            progress("task images are built on first use and deleted after each task's last run")
+            return
         for t in tasks:
             progress(f"building image for {t.id}")
             await asyncio.to_thread(build_image, t, 3600, self._ca, host_proxy())
@@ -432,6 +441,21 @@ class Runner:
 
     async def _run_container_job(self, j: Job, budget: float) -> RunRecord | None:
         """Run one job in the task's own container; the task's verifier scores it there afterwards."""
+        from .containers import build_image, host_proxy
+
+        c = self.exp.config
+        try:
+            async with self._build_locks.setdefault(j.task.id, asyncio.Lock()):
+                await asyncio.to_thread(build_image, j.task, 3600, self._ca, host_proxy())
+            return await self._run_in_container(j, budget)
+        finally:
+            self._jobs_left[j.task.id] -= 1
+            if c.container_prune_images and self._jobs_left[j.task.id] <= 0:
+                from .containers import remove_image
+
+                await asyncio.to_thread(remove_image, j.task, self._ca)
+
+    async def _run_in_container(self, j: Job, budget: float) -> RunRecord | None:
         from .containers import TaskContainer
 
         c = self.exp.config

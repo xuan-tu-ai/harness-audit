@@ -129,7 +129,8 @@ def test_task_skill_events() -> None:
     assert rec.external_skills == ["debug"]
 
 
-def test_runner_container_lifecycle(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize("prune", [False, True])
+def test_runner_container_lifecycle(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, prune: bool) -> None:
     from harness_audit.runner import Runner, load_experiment
 
     exp_dir = tmp_path / "exp"
@@ -138,6 +139,7 @@ def test_runner_container_lifecycle(tmp_path: Path, monkeypatch: pytest.MonkeyPa
     shutil.copytree(import_toy(tmp_path), exp_dir / "tasks" / "toy")
     cfg = yaml.safe_load((SB / "experiment.opus.yaml").read_text())
     cfg["seeds"] = 1
+    cfg["container_prune_images"] = prune
     (exp_dir / "e.yaml").write_text(yaml.safe_dump(cfg))
     exp = load_experiment(exp_dir / "e.yaml")
     calls: list[str] = []
@@ -176,6 +178,7 @@ def test_runner_container_lifecycle(tmp_path: Path, monkeypatch: pytest.MonkeyPa
     monkeypatch.setattr(containers, "TaskContainer", Ctr)
     monkeypatch.setattr(containers, "docker_problem", lambda: None)
     monkeypatch.setattr(containers, "build_image", lambda *a, **k: calls.append("build") or "img")
+    monkeypatch.setattr(containers, "remove_image", lambda *a, **k: calls.append("rmi"))
 
     class Adapter:
         id = "fake/1"
@@ -192,6 +195,7 @@ def test_runner_container_lifecycle(tmp_path: Path, monkeypatch: pytest.MonkeyPa
     assert [x.score for x in recs] == [1.0, 1.0] and recs[0].evaluator_hash == recs[0].evaluator_hash_after
     assert calls.count("start") == calls.count("verify") == calls.count("remove") == 2
     assert calls[:3] == ["gate", "gate", "build"] and calls[-2:] == ["stop", "stop"]  # the agent gate and the open verifier gate
+    assert calls.count("rmi") == (1 if prune else 0)  # deleted once, after the task's last run
     assert all((p.parent / "workspace" / "out.txt").exists() for p in (tmp_path / "cache").rglob("record.json"))
 
 

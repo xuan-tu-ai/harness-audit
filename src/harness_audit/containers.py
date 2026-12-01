@@ -43,6 +43,7 @@ __all__ = [
     "docker_problem",
     "host_ca_bundle",
     "host_proxy",
+    "remove_image",
 ]
 DEFAULT_ALLOW_HOSTS = ["api.anthropic.com", "pypi.org", "files.pythonhosted.org"]
 
@@ -161,6 +162,12 @@ def build_image(task: Task, timeout: float = 3600, ca_bundle: Path | None = None
             timeout=timeout,
         )
     return tag
+
+
+def remove_image(task: Task, ca_bundle: Path | None = None) -> None:
+    """Delete a task image and unused build cache (for runs over more tasks than the disk holds images)."""
+    docker("rmi", "-f", image_tag(task, ca_bundle), check=False)
+    docker("builder", "prune", "-f", check=False)
 
 
 class NetworkGate:
