@@ -151,6 +151,7 @@ class Runner:
     """Plans, executes (with cache and budget guard) and assembles records + manifest."""
 
     build_retry_delay_s = 30.0
+    prefetch_images = 2  # with container_prune_images: how many next task images to build ahead
 
     def __init__(
         self,
@@ -475,11 +476,10 @@ class Runner:
                 self._progress(f"{j.run_id}: image build failed, run not recorded: {str(e)[-200:]}")
                 return None
             if c.container_prune_images:
-                # Build the next task's image while this one runs (images are built one task at a time).
+                # Build the next tasks' images while this one runs (builds take longer than fast runs).
                 ids = [t.id for t in self._task_order]
                 k = ids.index(j.task.id) if j.task.id in ids else -1
-                if 0 <= k < len(ids) - 1:
-                    nxt = self._task_order[k + 1]
+                for nxt in self._task_order[k + 1 : k + 1 + self.prefetch_images] if k >= 0 else []:
                     if nxt.id not in self._prefetched:
                         self._prefetched[nxt.id] = asyncio.create_task(ensure_built(nxt))
             return await self._run_in_container(j, budget)
