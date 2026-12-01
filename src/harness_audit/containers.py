@@ -283,13 +283,19 @@ class TaskContainer:
             return ScoreResult(0.0, passed, total, failures, error=f"unreadable reward {reward.stdout[:50]!r}")
         return ScoreResult(score, passed, total, failures)
 
-    def snapshot(self, dest: Path, exclude: tuple[str, ...] = (".claude",)) -> None:
+    def snapshot(self, dest: Path, exclude: tuple[str, ...] = (".claude", ".cache", ".local", "node_modules")) -> None:
+        """Copy the working directory out for the record, without caches and virtual environments
+        (agents create them with pip; a single run's copy reached 1.5 GB before they were left out)."""
         if dest.exists():
             shutil.rmtree(dest)
         dest.mkdir(parents=True)
-        docker("cp", f"{self.name}:{self.workdir}/.", str(dest), check=False)
-        for name in exclude:
-            shutil.rmtree(dest / name, ignore_errors=True)
+        args = ["tar", "-C", self.workdir, "-cf", "-", "--exclude-tag-all=pyvenv.cfg"]
+        args += [f"--exclude=./{name}" for name in exclude] + [f"--exclude=*/{name}" for name in exclude] + ["."]
+        src = subprocess.Popen(["docker", "exec", self.name, *args], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        subprocess.run(["tar", "-C", str(dest), "-xf", "-"], stdin=src.stdout, capture_output=True, check=False)
+        if src.stdout:
+            src.stdout.close()
+        src.wait()
 
     def remove(self) -> None:
         docker("rm", "-f", self.name, check=False)

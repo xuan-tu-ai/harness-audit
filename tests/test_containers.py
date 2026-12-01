@@ -222,7 +222,11 @@ def test_real_container_verifier_and_network_gate(tmp_path: Path) -> None:
         try:
             c.copy_in(task.root / "oracle", "/solution")
             assert c.exec("bash", "/solution/solve.sh").returncode == 0
+            c.exec("sh", "-c", "mkdir -p venv .cache && touch venv/pyvenv.cfg venv/big .cache/x")
             assert c.verify(task.evaluator_dir, 60).score == 1.0
+            c.snapshot(tmp_path / "snap")
+            assert (tmp_path / "snap" / "done.txt").exists()
+            assert not (tmp_path / "snap" / "venv").exists() and not (tmp_path / "snap" / ".cache").exists()
         finally:
             c.remove()
     finally:
