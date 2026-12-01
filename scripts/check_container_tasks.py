@@ -31,11 +31,12 @@ def check_one(t, gate, open_gate, ca, skip_empty):  # type: ignore[no-untyped-de
             c.remove()
     c = TaskContainer.start(t, gate, ca_bundle=ca)
     try:
-        c.copy_in(t.root / "oracle", "/solution")
+        for where in ("/solution", "/oracle"):  # reference solutions refer to either path
+            c.copy_in(t.root / "oracle", where)
         if t.skill_names:  # some reference solutions call the task's skill scripts from <workdir>/skills
             c.copy_in(t.skills_dir, f"{c.workdir.rstrip('/')}/skills")
         env = {k: gate.proxy_url for k in ("HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy")}
-        run = c.exec("bash", "/solution/solve.sh", timeout=spec.agent_timeout_s, env=env)
+        run = c.exec("bash", "/oracle/solve.sh", timeout=spec.agent_timeout_s, env=env)
         oracle = c.verify(t.evaluator_dir, spec.verifier_timeout_s, open_gate.proxy_url)
     finally:
         c.remove()
