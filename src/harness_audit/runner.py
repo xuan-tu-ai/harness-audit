@@ -13,6 +13,7 @@ import contextlib
 import json
 import re
 import shutil
+import subprocess
 import tempfile
 from collections import Counter
 from collections.abc import Callable
@@ -151,6 +152,7 @@ class Runner:
     """Plans, executes (with cache and budget guard) and assembles records + manifest."""
 
     build_retry_delay_s = 30.0
+    build_timeout_s = 1200.0  # one image build; a stalled package download is retried rather than waited out
     prefetch_images = 2  # with container_prune_images: how many next task images to build ahead
 
     def __init__(
@@ -461,9 +463,9 @@ class Runner:
             async with self._build_locks.setdefault(task.id, asyncio.Lock()):
                 for attempt in range(3):  # package mirrors fail now and then; the task is not at fault
                     try:
-                        await asyncio.to_thread(build_image, task, 3600, self._ca, host_proxy())
+                        await asyncio.to_thread(build_image, task, self.build_timeout_s, self._ca, host_proxy())
                         return
-                    except ContainerError:
+                    except (ContainerError, subprocess.TimeoutExpired):
                         if attempt == 2:
                             raise
                         await asyncio.sleep(self.build_retry_delay_s * (attempt + 1))
@@ -471,7 +473,7 @@ class Runner:
         try:
             try:
                 await ensure_built(j.task)
-            except ContainerError as e:
+            except (ContainerError, subprocess.TimeoutExpired) as e:
                 self.skipped.append(j.run_id)
                 self._progress(f"{j.run_id}: image build failed, run not recorded: {str(e)[-200:]}")
                 return None

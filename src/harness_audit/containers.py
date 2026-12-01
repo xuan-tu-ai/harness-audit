@@ -91,8 +91,9 @@ def host_ca_bundle() -> Path | None:
 def image_tag(task: Task, ca_bundle: Path | None = None) -> str:
     slug = re.sub(r"[^a-z0-9_.-]+", "-", task.id.lower()).strip("-")
     h = task.task_hash.split(":", 1)[-1]
-    if ca_bundle is not None:
-        h = hashlib.sha256((h + hashlib.sha256(ca_bundle.read_bytes()).hexdigest()).encode()).hexdigest()
+    if ca_bundle is not None:  # the injected layer (CA, apt settings) is part of the image: version it
+        inject = hashlib.sha256(ca_bundle.read_bytes()).hexdigest() + dockerfile_with_ca("FROM x")
+        h = hashlib.sha256((h + inject).encode()).hexdigest()
     return f"harness-audit-task/{slug}:{h[:16]}"
 
 
@@ -104,10 +105,12 @@ def dockerfile_with_ca(dockerfile: str) -> str:
     """
     env = " ".join(f"{v}={CA_IN_IMAGE}" for v in (*CA_VARS, "PIP_CERT", "CURL_CA_BUNDLE"))
     # apt reads neither variable: give it the bundle, and fetch Debian's mirror over HTTPS (through the
-    # host proxy, which resolves names the host's own DNS may not).
+    # host proxy, which resolves names the host's own DNS may not). Retries and timeouts keep a stalled
+    # mirror connection from hanging a build for an hour (seen with archive.ubuntu.com).
     apt = (
         "RUN if [ -d /etc/apt ]; then "
-        f"echo 'Acquire::https::CaInfo \"{CA_IN_IMAGE}\";' > /etc/apt/apt.conf.d/99harness-audit-ca; "
+        f'echo \'Acquire::https::CaInfo "{CA_IN_IMAGE}"; Acquire::Retries "5"; '
+        'Acquire::http::Timeout "60"; Acquire::https::Timeout "60";\' > /etc/apt/apt.conf.d/99harness-audit-ca; '
         "for f in /etc/apt/sources.list.d/debian.sources /etc/apt/sources.list; do "
         '[ -f "$f" ] && sed -i \'s|http://deb.debian.org|https://deb.debian.org|g\' "$f"; done; fi; true'
     )
