@@ -23,7 +23,9 @@ EXAMPLES = Path(__file__).resolve().parent.parent / "examples"
 @pytest.fixture()
 def exp_dir(tmp_path: Path) -> Path:
     d = tmp_path / "examples"
-    shutil.copytree(EXAMPLES, d, ignore=shutil.ignore_patterns(".harness-audit-cache", "__pycache__", "out"))
+    # Only the small bug-fix example: polyglot/ and skillsbench/ hold large fetched task data.
+    skip = shutil.ignore_patterns(".harness-audit-cache", "__pycache__", "out", "polyglot", "skillsbench")
+    shutil.copytree(EXAMPLES, d, ignore=skip)
     return d
 
 
