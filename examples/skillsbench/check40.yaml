@@ -7,37 +7,47 @@ passed:
 - 3d-scan-calc
 - manufacturing-fjsp-optimization
 - pddl-tpp-planning
+- pddl-airport-planning
+- gravitational-wave-detection
 - earthquake-plate-calculation
 - quantum-numerical-simulation
 - azure-bgp-oscillation-route-leak
-- manufacturing-codebook-normalization
-- pddl-airport-planning
-- gravitational-wave-detection
 - r2r-mpc-control
 - xlsx-recover-data
 - offer-letter-generator
-- threejs-structure-parser
+- manufacturing-codebook-normalization
 - grid-dispatch-operator
+- threejs-structure-parser
 - sales-pivot-analysis
-- econ-detrending-correlation
+- paratransit-routing
 - citation-check
+- econ-detrending-correlation
+- dynamic-object-aware-egomotion
 - software-dependency-audit
 - manufacturing-equipment-maintenance
 - energy-unit-commitment
 - tictoc-unnecessary-abort-detection
-- paratransit-routing
-- dapt-intrusion-detection
-- dynamic-object-aware-egomotion
-- court-form-filling
 - pdf-excel-diff
+- dapt-intrusion-detection
+- court-form-filling
 - weighted-gdp-calc
 - mars-clouds-clustering
 - sec-financial-report
-- adaptive-cruise-control
 - financial-modeling-qa
+- adaptive-cruise-control
 - dialogue-parser
+- video-silence-remover
+- paper-anonymizer
+- mario-coin-counting
+- ada-bathroom-plan-repair
 - hvac-control
+- exceltable-in-ppt
 - civ6-adjacency-optimizer
+- protein-expression-analysis
+- jax-computing-basics
+- lab-unit-harmonization
+- shock-analysis-supply
+- glm-lake-mendota
 - llm-prefix-cache-replay
 checked:
   syzkaller-ppdev-syzlang:
@@ -106,8 +116,9 @@ checked:
     seconds: 232
   fix-build-agentops:
     ok: false
-    error: 'ContainerError:  to build: failed to solve: failed to extract layer sha256:0370bafa06bc8bd156d5b33240b4f15f405df7216dc83d543b2d0ad2f8e869aa: write /var/lib/docker/containerd/daemon/io.containerd.snapshotter.v1.overlayfs/snapshots/1345/fs/usr/lib/jvm/temurin-21-jdk-amd64/lib/server/libjvm.so:
+    error: 'ContainerError: -t: ERROR: failed to build: failed to solve: failed to extract layer sha256:0370bafa06bc8bd156d5b33240b4f15f405df7216dc83d543b2d0ad2f8e869aa: write /var/lib/docker/containerd/daemon/io.containerd.snapshotter.v1.overlayfs/snapshots/2341/fs/usr/local/include/node/openssl/pem.h:
       no space left on device'
+    rechecked: after freeing disk space
   pddl-airport-planning:
     ok: true
     oracle: 1.0
@@ -157,6 +168,7 @@ checked:
     ok: false
     error: "ContainerError: 0f523\n  25 |     \n--------------------\nERROR: failed to build: failed to solve: process \"/bin/sh -c pip install --no-cache-dir     \\\"pandas==2.2.3\\\"     seisbench==0.10.2\
       \     git+https://github.com/AI4EPS/GaMMA.git@f6b1ac7680f50bcc7d5d3928361ba02a7df0f523\" did not complete successfully: exit code: 1"
+    rechecked: after freeing disk space
   r2r-mpc-control:
     ok: true
     oracle: 1.0
@@ -167,7 +179,8 @@ checked:
   radar-vital-signs:
     ok: false
     error: "ContainerError: PY skills /root/.agents/skills\n  33 | >>> COPY skills /root/.gemini/skills\n  34 |     \n  35 |     \n--------------------\nERROR: failed to build: failed to solve: failed to\
-      \ compute cache key: failed to calculate checksum of ref wbwb0zyz1h9g8pjbg5jf5azo5::c4ab238hwxmxksd0auiqnwuu7: \"/skills\": not found"
+      \ compute cache key: failed to calculate checksum of ref wbwb0zyz1h9g8pjbg5jf5azo5::kijjwquzcakt6bqv21mu5u637: \"/skills\": not found"
+    rechecked: after freeing disk space
   simpo-code-reproduction:
     ok: false
     oracle: 0.0
@@ -330,8 +343,9 @@ checked:
     seconds: 314
   multilingual-video-dubbing:
     ok: false
-    error: 'ContainerError: /tmpmounts/containerd-mount919043982/opt/venv/lib/python3.12/site-packages/en_core_web_sm/en_core_web_sm-3.8.0/tok2vec/model: write /var/lib/docker/containerd/daemon/io.containerd.content.v1.content/ingest/f0e054096a31eda85487114ffb45fdd584bdc77fc8dd47d760d0eee3100eb88d/data:
-      no space left on device'
+    error: 'ContainerError: d to build: failed to solve: process "/bin/sh -c apt-get update && apt-get install -y     python3 python3-pip python3-dev python3-venv     ffmpeg espeak-ng git     libgomp1 libsox-dev
+      sox wget     build-essential cmake     && rm -rf /var/lib/apt/lists/*" did not complete successfully: exit code: 100'
+    rechecked: after freeing disk space
   mars-clouds-clustering:
     ok: true
     oracle: 1.0
@@ -352,6 +366,7 @@ checked:
 
       ERROR: failed to build: failed to solve: process "/bin/sh -c curl -fL https://github.com/coursier/coursier/releases/download/v2.1.25-M23/cs-x86_64-pc-linux.gz | gzip -d > cs && chmod +x cs && ./cs
       setup --yes && ./cs install scala:2.13.12 scalac:2.13.12" did not complete successfully: exit code: 1'
+    rechecked: after freeing disk space
   financial-modeling-qa:
     ok: true
     oracle: 1.0
@@ -368,10 +383,14 @@ checked:
     seconds: 89
   fix-build-google-auto:
     ok: false
-    error: 'ContainerError: -----------------
-
-      ERROR: failed to build: failed to solve: failed to compute cache key: failed to copy: failed to send write: write /var/lib/docker/containerd/daemon/io.containerd.content.v1.content/ingest/00a0a4cd6a2e85a2733f8e4277cb13dc099c2a2377fc681f37a3cd7b4c2080fc/data:
-      no space left on device'
+    oracle: 0.0
+    oracle_tests: 0/0
+    start: 0.0
+    solve_rc: 0
+    seconds: 318
+    tail: "all_only_stripped.tar.gz)\n  Caused by: client error (Connect)\n  Caused by: tunnel error: unsuccessful\nmv: cannot stat '/home/travis/build/patches/patch_*.diff': No such file or directory\n\
+      cat: 'patch_*.diff': No such file or directory\nerror: can't open patch 'patch_*.diff': No such file or directory\n"
+    rechecked: after freeing disk space
   dialogue-parser:
     ok: true
     oracle: 1.0
@@ -380,29 +399,57 @@ checked:
     solve_rc: 0
     seconds: 37
   video-silence-remover:
-    ok: false
-    error: 'ContainerError: ailed to build: failed to solve: failed to extract layer sha256:9a97bff8eb4f00ed9e6720b3a5e09c5f01adc7d3b29fe4569399c18b782f0105: write /var/lib/docker/containerd/daemon/io.containerd.snapshotter.v1.overlayfs/snapshots/2133/fs/usr/lib/x86_64-linux-gnu/libavfilter.so.10.5.100:
-      no space left on device'
+    ok: true
+    oracle: 1.0
+    oracle_tests: 9/9
+    start: 0.0
+    solve_rc: 0
+    seconds: 207
+    rechecked: after freeing disk space
   spring-boot-jakarta-migration:
     ok: false
-    error: "ContainerError:  \"https://get.sdkman.io\" | bash\n  26 |     \n  27 |     # Install Java 8 (for verifying original code compiles) and Java 21 (target)\n--------------------\nERROR: failed to\
-      \ build: failed to solve: process \"/bin/sh -c curl -s \\\"https://get.sdkman.io\\\" | bash\" did not complete successfully: exit code: 22"
+    oracle: 0.0
+    oracle_tests: 8/10
+    start: 0.0
+    solve_rc: 1
+    seconds: 166
+    tail: "\n[ERROR] \n[ERROR] For more information about the errors and possible solutions, please read the following articles:\n[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/ProjectBuildingException\n\
+      [ERROR] [Help 2] http://cwiki.apache.org/confluence/display/MAVEN/UnresolvableModelException\n"
+    rechecked: after freeing disk space
   paper-anonymizer:
-    ok: false
-    error: "ContainerError: ists/*\n  17 |     \n--------------------\nERROR: failed to build: failed to solve: process \"/bin/sh -c apt-get update && apt-get install -y     python3     python3-pip    \
-      \ python3-venv     curl     wget     poppler-utils     && rm -rf /var/lib/apt/lists/*\" did not complete successfully: exit code: 100"
+    ok: true
+    oracle: 1.0
+    oracle_tests: 6/6
+    start: 0.0
+    solve_rc: 0
+    seconds: 237
+    rechecked: after freeing disk space
   mario-coin-counting:
-    ok: false
-    error: "ContainerError: ists/*\n  17 |     \n--------------------\nERROR: failed to build: failed to solve: process \"/bin/sh -c apt-get update && apt-get install -y     python3     python3-pip    \
-      \ python3-venv     ffmpeg     wget     imagemagick     && rm -rf /var/lib/apt/lists/*\" did not complete successfully: exit code: 100"
+    ok: true
+    oracle: 1.0
+    oracle_tests: 3/3
+    start: 0.0
+    solve_rc: 0
+    seconds: 562
+    rechecked: after freeing disk space
   ada-bathroom-plan-repair:
-    ok: false
-    error: "ContainerError: \\\n   9 | >>>     && rm -rf /var/lib/apt/lists/*\n  10 |     \n--------------------\nERROR: failed to build: failed to solve: process \"/bin/sh -c apt-get update && apt-get\
-      \ install -y --no-install-recommends     python3-pip     && rm -rf /var/lib/apt/lists/*\" did not complete successfully: exit code: 100"
+    ok: true
+    oracle: 1.0
+    oracle_tests: 6/6
+    start: 0.0
+    solve_rc: 0
+    seconds: 38
+    rechecked: after freeing disk space
   fix-druid-loophole-cve:
     ok: false
-    error: 'ContainerError: R: failed to build: failed to solve: process "/bin/sh -c apt-get update && apt-get install -y     openjdk-8-jdk     python3     python3-pip     wget     curl     git     maven     patch     vim     net-tools     procps     &&
-      rm -rf /var/lib/apt/lists/*" did not complete successfully: exit code: 100'
+    oracle: 0.0
+    oracle_tests: 2/4
+    start: 0.0
+    solve_rc: 0
+    seconds: 2074
+    tail: "ruid source\n\u2713 Druid built (exit code: 1)\n\nThe fix blocks JavaScript execution in the sampler endpoint by:\n  1. Detecting 'type':'javascript' patterns (case-insensitive)\n  2. Detecting\
+      \ empty key (\"\") bypass attempts (CVE-2021-25646)\n  3. Throwing IllegalArgumentException to reject malicious requests\n"
+    rechecked: after freeing disk space
   hvac-control:
     ok: true
     oracle: 1.0
@@ -411,13 +458,27 @@ checked:
     solve_rc: 0
     seconds: 38
   exceltable-in-ppt:
-    ok: false
-    error: "ContainerError: 13 | >>>     && rm -rf /var/lib/apt/lists/*\n  14 |     \n--------------------\nERROR: failed to build: failed to solve: process \"/bin/sh -c apt-get update && apt-get install\
-      \ -y     python3     python3-pip     libreoffice     && rm -rf /var/lib/apt/lists/*\" did not complete successfully: exit code: 100"
+    ok: true
+    oracle: 1.0
+    oracle_tests: 8/8
+    start: 0.0
+    solve_rc: 0
+    seconds: 923
+    rechecked: after freeing disk space
   reserves-at-risk-calc:
     ok: false
-    error: "ContainerError:  |     \n--------------------\nERROR: failed to build: failed to solve: process \"/bin/sh -c apt-get update && apt-get install -y     python3     python3-pip     python3-venv\
-      \     libreoffice     gnumeric     curl     wget     && rm -rf /var/lib/apt/lists/*\" did not complete successfully: exit code: 100"
+    oracle: 0.0
+    oracle_tests: 0/5
+    start: 0.0
+    solve_rc: 0
+    seconds: 596
+    tail: 'quest=request)
+
+      requests.exceptions.ProxyError: HTTPSConnectionPool(host=''www.imf.org'', port=443): Max retries exceeded with url: /-/media/files/research/commodityprices/monthly/external-data.xls (Caused by ProxyError(''Unable
+      to connect to proxy'', OSError(''Tunnel connection failed: 403 Forbidden'')))
+
+      '
+    rechecked: after freeing disk space
   civ6-adjacency-optimizer:
     ok: true
     oracle: 1.0
@@ -426,33 +487,54 @@ checked:
     solve_rc: 0
     seconds: 14
   protein-expression-analysis:
-    ok: false
-    error: "ContainerError: ts/*\n  16 |     \n--------------------\nERROR: failed to build: failed to solve: process \"/bin/sh -c apt-get update && apt-get install -y     python3     python3-pip     python3-venv\
-      \     curl     libreoffice     gnumeric     && rm -rf /var/lib/apt/lists/*\" did not complete successfully: exit code: 100"
+    ok: true
+    oracle: 1.0
+    oracle_tests: 0/0
+    start: 0.0
+    solve_rc: 0
+    seconds: 369
+    rechecked: after freeing disk space
   jax-computing-basics:
-    ok: false
-    error: "ContainerError: umpy==2.4.1\n  35 |     \n--------------------\nERROR: failed to build: failed to solve: process \"/bin/sh -c pip3 install --break-system-packages     requests==2.32.3     bibtexparser==1.4.2\
-      \     pyyaml==6.0.3     jax==0.8.2     jaxlib==0.8.2     numpy==2.4.1\" did not complete successfully: exit code: 2"
+    ok: true
+    oracle: 1.0
+    oracle_tests: 5/5
+    start: 0.0
+    solve_rc: 0
+    seconds: 460
+    rechecked: after freeing disk space
   lab-unit-harmonization:
-    ok: false
-    error: 'ContainerError: led to copy: /var/lib/docker/containerd/daemon/tmpmounts/containerd-mount3357983192/usr/share/perl/5.40.1/Module/Metadata.pm: write /var/lib/docker/containerd/daemon/io.containerd.content.v1.content/ingest/6d526a5241d0e86539fd9af1bc446c7e0006b62040391d8c4aa50ec40e1ade03/data:
-      no space left on device'
+    ok: true
+    oracle: 1.0
+    oracle_tests: 48/48
+    start: 0.0
+    solve_rc: 0
+    seconds: 85
+    rechecked: after freeing disk space
   suricata-custom-exfil:
     ok: false
     error: "ContainerError:    \n--------------------\nERROR: failed to build: failed to solve: process \"/bin/sh -c dnf -y install     python3     python3-pip     jq     curl-minimal     tar     xz   \
       \  wireshark-cli     ca-certificates     && dnf clean all     && rm -rf /var/cache/dnf\" did not complete successfully: exit code: 1"
+    rechecked: after freeing disk space
   shock-analysis-supply:
-    ok: false
-    error: "ContainerError: m -rf /var/lib/apt/lists/*\n  15 |     \n--------------------\nERROR: failed to build: failed to solve: process \"/bin/sh -c apt-get update && apt-get install -y     python3\
-      \     python3-pip     python3-venv     libreoffice     && rm -rf /var/lib/apt/lists/*\" did not complete successfully: exit code: 100"
+    ok: true
+    oracle: 1.0
+    oracle_tests: 9/9
+    start: 0.0
+    solve_rc: 0
+    seconds: 1023
+    rechecked: after freeing disk space
   organize-messy-files:
     ok: false
     error: 'ContainerError: es=5 \\\n            --timeout=30 \\\n            -O \"$paper\" \"$url\"\n    fi\ndone\n\ncount=\"$(find /root/papers/all -maxdepth 1 -type f | wc -l)\"\nif [ \"$count\" -ne
       100 ]; then\n    echo \"Expected 100 papers, found $count\" >&2\n    exit 1\nfi\n" did not complete successfully: exit code: 3'
   glm-lake-mendota:
-    ok: false
-    error: "ContainerError: \\\n  18 | >>>     netCDF4==1.6.5 \\\n  19 | >>>     scipy==1.10.1\n  20 |     WORKDIR /root\n--------------------\nERROR: failed to build: failed to solve: process \"/bin/sh\
-      \ -c pip3 install     pandas==2.0.3     numpy==1.24.4     netCDF4==1.6.5     scipy==1.10.1\" did not complete successfully: exit code: 1"
+    ok: true
+    oracle: 1.0
+    oracle_tests: 0/0
+    start: 0.0
+    solve_rc: 0
+    seconds: 458
+    rechecked: after freeing disk space
   llm-prefix-cache-replay:
     ok: true
     oracle: 1.0

@@ -1,0 +1,62 @@
+# 40 SkillsBench tasks for experiment.haiku40.yaml, chosen 2026-12-01 before any model run on them.
+# Rule: take SkillsBench's 87 tasks (commit below), drop the 4 whose image installs a web browser,
+# shuffle the other 83 with random.Random(20261201) (order40.txt), check each in that order without a
+# model (scripts/check_container_tasks.py: reference solution scores 1 and untouched start 0, with the
+# experiment's network policy), and keep the first 40 that pass. Tasks that failed only because of this
+# host (Docker Hub rate limits, a full disk, CPU limits) were checked again; see check40.yaml.
+commit: 2adce5ab404c
+seed: 20261201
+tasks:
+  syzkaller-ppdev-syzlang: report
+  invoice-fraud-detection: report
+  lake-warming-attribution: report
+  shock-analysis-demand: report
+  powerlifting-coef-calc: report
+  3d-scan-calc: report
+  manufacturing-fjsp-optimization: report
+  pddl-tpp-planning: report
+  pddl-airport-planning: report
+  gravitational-wave-detection: report
+  earthquake-plate-calculation: report
+  quantum-numerical-simulation: report
+  azure-bgp-oscillation-route-leak: report
+  r2r-mpc-control: report
+  xlsx-recover-data: report
+  offer-letter-generator: report
+  manufacturing-codebook-normalization: report
+  grid-dispatch-operator: report
+  threejs-structure-parser: report
+  sales-pivot-analysis: report
+  paratransit-routing: report
+  citation-check: report
+  econ-detrending-correlation: report
+  dynamic-object-aware-egomotion: report
+  software-dependency-audit: report
+  manufacturing-equipment-maintenance: report
+  energy-unit-commitment: report
+  tictoc-unnecessary-abort-detection: report
+  pdf-excel-diff: report
+  dapt-intrusion-detection: report
+  court-form-filling: report
+  weighted-gdp-calc: report
+  mars-clouds-clustering: report
+  sec-financial-report: report
+  financial-modeling-qa: report
+  adaptive-cruise-control: report
+  dialogue-parser: report
+  video-silence-remover: report
+  paper-anonymizer: report
+  mario-coin-counting: report
+excluded_before_cutoff:
+  flink-query: reference solution scores 0.0 (0/3 tests) under the network policy
+  fix-build-agentops: 'image does not build here: ker/containerd/daemon/io.containerd.snapshotter.v1.overlayfs/snapshots/2341/fs/usr/local/include/node/openssl/pem.h: no space left on device'
+  parallel-tfidf-search: reference solution scores 0.0 (4/5 tests) under the network policy
+  earthquake-phase-association: 'image does not build here: sbench==0.10.2 git+https://github.com/AI4EPS/GaMMA.git@f6b1ac7680f50bcc7d5d3928361ba02a7df0f523" did not complete successfully: exit code: 1'
+  radar-vital-signs: Dockerfile copies the skills into the image (no clean no-Skills condition)
+  simpo-code-reproduction: reference solution scores 0.0 (0/0 tests) under the network policy
+  seismic-phase-picking: 'image does not build here: tempt + 1))\nelse:\n raise RuntimeError(\"SeisBench model preload failed\") from last_error\nPY" did not complete successfully: exit code: 1'
+  setup-fuzzing-py: reference solution scores 0.0 (0/2 tests) under the network policy
+  multilingual-video-dubbing: 'image does not build here: peak-ng git libgomp1 libsox-dev sox wget build-essential cmake && rm -rf /var/lib/apt/lists/*" did not complete successfully: exit code: 100'
+  python-scala-translation: 'image does not build here:  | gzip -d > cs && chmod +x cs && ./cs setup --yes && ./cs install scala:2.13.12 scalac:2.13.12" did not complete successfully: exit code: 1'
+  fix-build-google-auto: reference solution scores 0.0 (0/0 tests) under the network policy
+  spring-boot-jakarta-migration: reference solution scores 0.0 (8/10 tests) under the network policy
