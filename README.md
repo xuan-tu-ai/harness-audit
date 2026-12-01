@@ -226,6 +226,12 @@ it).
 
 ## Dogfood results
 
+**Claude Haiku 5.5, 40 SkillsBench tasks (2026-12-01)**: 40 tasks drawn by a fixed shuffle, 3 runs per task
+and arm, $3.58. Pass rate A 46/120 (38%), B 57/120 (48%); paired difference +0.098, 95% CI [−0.003, +0.203],
+p = 0.094. The gain is in the runs that used the Skills (+0.153) and not in those that did not (+0.008).
+Verdicts: Activation PASS; Selection, Attribution, Improvement PARTIAL. Details:
+[docs/results/skillsbench-haiku40-2026-12-01.md](docs/results/skillsbench-haiku40-2026-12-01.md).
+
 **Claude Haiku 5.5, same ten SkillsBench tasks (2026-12-01)**: pass rate A 11/30, B 16/30 (+0.167, CI
 [−0.167, +0.433], not resolved), $0.58. Skills helped on 6 tasks and hurt on 2 (`pptx-reference-formatting`
 3/3 → 0/3). Details: [docs/results/skillsbench-haiku-2026-12-01.md](docs/results/skillsbench-haiku-2026-12-01.md).
