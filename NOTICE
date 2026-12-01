@@ -53,3 +53,9 @@ They are used under the MIT License:
 harness-audit changed their layout: tests renamed test_<module>.py and moved to
 evaluator/, example solutions renamed reference.py, documentation merged into
 INSTRUCTIONS.md.
+
+examples/skillsbench/ uses tasks from SkillsBench
+(https://github.com/benchflow-ai/skillsbench, Apache License 2.0). The task
+files are not redistributed here; scripts/import_skillsbench.py fetches them
+from a pinned commit and changes their layout (environment/ without skills/
+becomes workspace/, verifier/ becomes evaluator/, oracle/ is kept).

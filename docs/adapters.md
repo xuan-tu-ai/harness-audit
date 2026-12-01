@@ -57,6 +57,28 @@ run directory; Bash runs there with a minimal environment that holds no credenti
 sandboxed. Cost comes from the gateway's `usage.cost` when reported, else from `pricing` in the experiment
 file. It is a different harness from Claude Code, so its results say nothing about Claude Code.
 
+## Container tasks
+
+A task whose `task.yaml` has a `container:` block (and a `workspace/Dockerfile`) runs in its own Docker
+container, as SkillsBench and Terminal-Bench tasks do. The runner builds the image, starts the container on an
+internal Docker network, and passes it to the adapter as `RunRequest.container` (`name`, `workdir`, `proxy`);
+`RunRequest.workdir` is then only a host-side scratch directory. The adapter must run the agent inside the
+container. The Claude adapter does this with `docker exec` of the host's `claude` binary, mounted read-only
+(`container_mounts()`), and installs skills in the run's own config directory.
+
+- **Network**: the container has no route out. A gate on the network's gateway allows `CONNECT` only to
+  `container_allow_hosts` in the experiment (default: `api.anthropic.com`, `pypi.org`,
+  `files.pythonhosted.org`), so the agent cannot fetch a public benchmark's solutions.
+- **Scoring**: after the agent stops, every process it left is killed, `conftest.py` files are removed, the
+  `evaluator/` directory is copied to `/verifier`, and `/verifier/test.sh` runs with an open gate (verifiers
+  install their test tools). `/logs/verifier/reward.txt` is the score; `ctrf.json` gives per-test detail.
+- **Skills from the task**: a harness with `task_skills: true` installs each task's `skills/` directory
+  (SkillsBench's curated-Skills condition). The audit sees this as one changed artifact, `task-skills`.
+- **TLS-inspecting hosts**: if the host sets a CA bundle (`SSL_CERT_FILE` or similar), task images are built
+  to trust it, and builds use the host's HTTPS proxy. The task's own Dockerfile is not edited.
+- `scripts/import_skillsbench.py` converts SkillsBench tasks; `scripts/check_container_tasks.py` checks,
+  without a model, that each task's reference solution scores 1 and its start state 0.
+
 ## Events
 
 Activation is judged from events, so they decide what harness-audit can conclude:
