@@ -88,6 +88,19 @@ def artifact_rates(traced: list[RunRecord], art: ChangedArtifact) -> dict[str, o
     else:
         base, k_base = "loaded", k_l
         k_c = sum(x["carried"] and x["available"] for x in g)
+    if not art.effective_rubric():
+        # No rubric and no signatures: carried cannot be observed, so it is undefined, not zero.
+        return {
+            "applicable": f"{n_r}/{len(traced)}",
+            "applies_to": art.applies_to,
+            "available": f"{k_l}/{n_r}",
+            "reached": f"{k_b}/{n_r}",
+            "carried": "not measured (no rubric)",
+            "load_rate": _rate(k_l, n_r),
+            "reach_rate": _rate(k_b, n_r),
+            "carry_rate": None,
+            "carry_denominator": base,
+        }
     return {
         "applicable": f"{n_r}/{len(traced)}",
         "applies_to": art.applies_to,

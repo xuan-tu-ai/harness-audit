@@ -192,3 +192,12 @@ def test_chained_command_satisfies_ordered_steps_in_order_only() -> None:
     assert evaluate(chained, art).carried is True
     reversed_ = [call(1, "Edit", "f.py"), call(2, "Bash", "python -c 'assert f(1) == 1' && python test_public.py")]
     assert evaluate(reversed_, art).items["edge_case_asserts"] == "unmet"
+
+
+def test_carry_is_not_measured_without_a_rubric() -> None:
+    from harness_audit.claims.activation import artifact_rates
+
+    records, m = generate("clean")
+    art = m.changed_artifacts[0].model_copy(update={"signatures": [], "rubric": []})
+    rates = artifact_rates([r for r in records if r.arm == "B" and r.events], art)
+    assert rates["carry_rate"] is None and rates["carried"] == "not measured (no rubric)"

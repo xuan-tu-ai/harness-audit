@@ -226,6 +226,12 @@ it).
 
 ## Dogfood results
 
+**Claude Opus 5.5, ten SkillsBench tasks (2026-12-01)**: Claude Code with and without each task's curated
+Skills, in the task's own Docker container with network only to the model endpoint and PyPI, $3.69. Pass
+rate A 6/10, B 7/10 (one task flipped, `mario-coin-counting`; margin +0.10, CI [0.00, +0.30]). Verdicts:
+Selection PARTIAL, Activation PASS (Skills loaded 10/10, used 7/10), Attribution PARTIAL (B ×1.32 turns,
+same cost), Improvement PARTIAL. Details: [docs/results/skillsbench-opus-2026-12-01.md](docs/results/skillsbench-opus-2026-12-01.md).
+
 **Claude Opus 5.5, polyglot tasks (2026-12-01)**: Claude Code with and without a `spec-to-tests` skill, 12
 Exercism exercises × 3 seeds × 2 arms, isolated runs, $5.18. Opus scored 1.00 in 70 of 72 runs (A 0.994,
 B 0.987; paired difference −0.006, CI [−0.019, +0.000]), so these tasks cannot show a gain for Opus. Verdicts:
