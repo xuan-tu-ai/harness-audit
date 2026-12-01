@@ -65,9 +65,14 @@ from ..schema import Event, Usage
 from .base import AdapterResult, FatalAdapterError, RunRequest
 
 SUMMARY_MAX = 160
+BASH_SUMMARY_MAX = 4000
+"""Shell commands are kept longer: agents often chain several rubric steps (write a file, run its tests)
+into one command, and a 160-character cut hid the later steps from the adherence grader."""
 SKILLS_DIR = Path(".claude") / "skills"
 API_KEY_VAR = "ANTHROPIC_API_KEY"
 SCRUB_PREFIXES = ("CLAUDE_", "ANTHROPIC_")
+SCRUB_NAMES = {"MAX_THINKING_TOKENS"}
+CREDENTIAL_NAME = re.compile(r"(?i)(^|_)(API_?KEY|KEY|TOKEN|SECRET|PASSWORD|CREDENTIALS?)(_|$)")
 SYNTHETIC = "<synthetic>"  # model id of messages the CLI writes itself (e.g. an API error), not a model
 FATAL_API = re.compile(r"API Error: (401|402|403)\b")
 ISOLATE_SCRIPT = Path(__file__).with_name("isolate.sh")
@@ -132,10 +137,21 @@ def gateway_cost(result: Any, fallback_model: str) -> tuple[float | None, list[s
 
 
 def child_env(config_dir: Path, environ: dict[str, str] | None = None) -> dict[str, str]:
-    """Overrides for the CLI subprocess: blank inherited Claude/Anthropic settings except the API key."""
+    """Overrides for the CLI subprocess: blank inherited Claude/Anthropic settings except the API key.
+
+    Other credentials of the host (GitHub, cloud, gateway keys) and settings that change how the CLI
+    thinks are blanked too: the agent under test runs commands with this environment, and whatever it
+    prints is sent to the model.
+    """
     environ = dict(os.environ) if environ is None else environ
     keep = {API_KEY_VAR} | {k.strip() for k in environ.get("HARNESS_AUDIT_PASS_ENV", "").split(",") if k.strip()}
-    env = {k: "" for k in environ if k.startswith(SCRUB_PREFIXES) and k not in keep}
+    env = {
+        k: ""
+        for k in environ
+        if k not in keep
+        and not k.startswith("GIT_CONFIG_")  # GIT_CONFIG_KEY_<n> names git settings, not a credential
+        and (k.startswith(SCRUB_PREFIXES) or k in SCRUB_NAMES or CREDENTIAL_NAME.search(k))
+    }
     env["CLAUDE_CONFIG_DIR"] = str(config_dir)
     return env
 
@@ -156,7 +172,8 @@ def _rel(path: str, workdir: Path) -> str:
 
 
 def summarize(tool_name: str, tool_input: dict[str, Any], workdir: Path) -> str:
-    """Short, content-free description of a tool call (commands and paths only)."""
+    """Short description of a tool call: the shell command (up to BASH_SUMMARY_MAX, so it can include a
+    heredoc's text), or the path or pattern; never file contents written with Write/Edit."""
     if not isinstance(tool_input, dict):
         return ""
     if tool_name == "Bash":
@@ -170,7 +187,7 @@ def summarize(tool_name: str, tool_input: dict[str, Any], workdir: Path) -> str:
     else:
         s = ""
     s = " ".join(s.split())
-    return s[:SUMMARY_MAX]
+    return s[: BASH_SUMMARY_MAX if tool_name == "Bash" else SUMMARY_MAX]
 
 
 def _skill_name(tool_input: dict[str, Any]) -> str | None:
@@ -382,7 +399,7 @@ def status_of(msg: Any) -> str:
 class ClaudeAgentSDKAdapter:
     """Runs a task with ``claude_agent_sdk.query`` and records activation events via hooks."""
 
-    id = "claude_agent_sdk/1"
+    id = "claude_agent_sdk/2"
 
     def __init__(
         self,

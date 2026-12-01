@@ -345,3 +345,26 @@ def test_endpoint_errors_are_not_scored_as_runs(tmp_path: Path, monkeypatch: pyt
     else:
         res = asyncio.run(mod.ClaudeAgentSDKAdapter().run(req))
         assert res.status == "api_error" and "529" in (res.error or "") and res.model_versions is None
+
+
+def test_child_env_blanks_other_credentials_and_thinking_overrides(tmp_path: Path) -> None:
+    environ = {
+        "ANTHROPIC_API_KEY": "k",
+        "GH_TOKEN": "g",
+        "AWS_SECRET_ACCESS_KEY": "a",
+        "TOKENHARBOR_API_KEY": "t",
+        "MAX_THINKING_TOKENS": "1000",
+        "GIT_CONFIG_KEY_0": "http.proxy",
+        "PATH": "/bin",
+    }
+    env = mod.child_env(tmp_path, environ)
+    assert env["GH_TOKEN"] == env["AWS_SECRET_ACCESS_KEY"] == env["TOKENHARBOR_API_KEY"] == env["MAX_THINKING_TOKENS"] == ""
+    assert "ANTHROPIC_API_KEY" not in env and "GIT_CONFIG_KEY_0" not in env and "PATH" not in env
+
+
+def test_long_shell_commands_keep_later_steps(tmp_path: Path) -> None:
+    """Seen with Opus: one heredoc command writes the code and the tests, then runs them."""
+    cmd = "cat > m.py <<'EOF'\n" + "x = 1\n" * 100 + "EOF\ncat > test_spec.py <<'EOF'\nassert 1\nEOF\npython test_spec.py"
+    s = mod.summarize("Bash", {"command": cmd}, tmp_path)
+    assert s.endswith("python test_spec.py") and len(s) > mod.SUMMARY_MAX
+    assert len(mod.summarize("Read", {"file_path": str(tmp_path / ("a" * 300))}, tmp_path)) == mod.SUMMARY_MAX
