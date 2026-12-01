@@ -17,6 +17,8 @@ from .io import InputError
 from .schema import ChangedArtifact, RubricItem, Signature
 
 ENVELOPE_KEYS = ("max_turns", "effort", "thinking")
+TASK_SKILLS = "task-skills"
+"""Artifact path standing for the skills each task ships with (harness option ``task_skills``)."""
 """Config keys that change the inference envelope: a difference is a confound, not the update."""
 
 
@@ -33,6 +35,9 @@ class HarnessConfig(BaseModel):
     effort: str | None = None
     thinking: str | None = None
     skills_dir: str = "skills"
+    task_skills: bool = False
+    """Also install the skills each task ships with (``<task>/skills``), as SkillsBench's curated-Skills
+    condition does. The change appears as one artifact, ``task-skills``."""
     signatures: dict[str, list[Signature]] = Field(default_factory=dict)
     rubrics: dict[str, list[RubricItem]] = Field(
         default_factory=dict, description="artifact path -> instructions checked against each trajectory (adherence)"
@@ -115,7 +120,20 @@ def diff_harnesses(a: Harness, b: Harness) -> tuple[list[ChangedArtifact], list[
     for key in sorted(ca):
         if ca[key] == cb[key]:
             continue
-        if key in ENVELOPE_KEYS:
+        if key == "task_skills":
+            arts.append(
+                ChangedArtifact(
+                    path=TASK_SKILLS,
+                    kind="skill",
+                    change="added" if cb[key] else "removed",
+                    hash_a=None if not ca[key] else TASK_SKILLS,
+                    hash_b=None if not cb[key] else TASK_SKILLS,
+                    signatures=b.config.signatures.get(TASK_SKILLS, []),
+                    rubric=b.config.rubrics.get(TASK_SKILLS, []),
+                    applies_to=b.config.applies_to.get(TASK_SKILLS),
+                )
+            )
+        elif key in ENVELOPE_KEYS:
             confounds.append(f"{key}: {ca[key]!r} -> {cb[key]!r}")
         else:
             arts.append(ChangedArtifact(path=f"harness.yaml:{key}", kind="config", change="modified"))

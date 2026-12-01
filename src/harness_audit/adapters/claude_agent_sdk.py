@@ -60,7 +60,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from ..cost import cost_from_usage
-from ..harness import Harness
+from ..harness import TASK_SKILLS, Harness
 from ..schema import Event, Usage
 from .base import AdapterResult, FatalAdapterError, RunRequest
 
@@ -76,6 +76,36 @@ CREDENTIAL_NAME = re.compile(r"(?i)(^|_)(API_?KEY|KEY|TOKEN|SECRET|PASSWORD|CRED
 SYNTHETIC = "<synthetic>"  # model id of messages the CLI writes itself (e.g. an API error), not a model
 FATAL_API = re.compile(r"API Error: (401|402|403)\b")
 ISOLATE_SCRIPT = Path(__file__).with_name("isolate.sh")
+CONTAINER_CLI = "/opt/harness-audit/claude"
+CONTAINER_CONFIG_DIR = "/tmp/harness-audit-claude-config"
+CONTAINER_WRAPPER = """#!/bin/sh
+# Run the Claude CLI inside a task container (written by harness-audit for one run).
+# Variables are passed by name, so no value (the API key included) is written to this file.
+set -eu
+args=""
+for v in $(env | sed -n 's/^\\(\\(CLAUDE\\|ANTHROPIC\\|DISABLE\\)_[A-Za-z0-9_]*\\)=.*/\\1/p'); do
+  [ "$v" = CLAUDE_CONFIG_DIR ] || args="$args -e $v"
+done
+exec docker exec -i -w {workdir} $args \\
+  -e CLAUDE_CONFIG_DIR={config_dir} -e HTTPS_PROXY={proxy} -e https_proxy={proxy} \\
+  -e HTTP_PROXY={proxy} -e http_proxy={proxy} -e NO_PROXY= -e no_proxy= \\
+  {container} {cli} "$@"
+"""
+
+
+def container_wrapper(container: str, workdir: str, proxy: str) -> str:
+    """Shell script the SDK starts as its CLI: ``docker exec`` of the mounted CLI inside the container."""
+    import shlex
+
+    return CONTAINER_WRAPPER.format(
+        container=shlex.quote(container),
+        workdir=shlex.quote(workdir),
+        proxy=shlex.quote(proxy),
+        config_dir=CONTAINER_CONFIG_DIR,
+        cli=CONTAINER_CLI,
+    )
+
+
 HIDDEN_DIRS = ("/home", "/root", "/tmp", "/var/tmp")
 CA_VARS = ("NODE_EXTRA_CA_CERTS", "SSL_CERT_FILE", "REQUESTS_CA_BUNDLE")
 
@@ -201,9 +231,10 @@ def _skill_name(tool_input: dict[str, Any]) -> str | None:
 class TraceRecorder:
     """Turns SDK messages and hook calls into harness-audit events."""
 
-    def __init__(self, harness: Harness, workdir: Path) -> None:
+    def __init__(self, harness: Harness, workdir: Path, task_skills: list[str] | None = None) -> None:
         self.harness = harness
         self.workdir = workdir
+        self.task_skills = list(task_skills or [])
         self.t0 = time.monotonic()
         self.events: list[Event] = []
         self.tool_calls = 0
@@ -238,6 +269,14 @@ class TraceRecorder:
             self.runtime = f"claude-code/{data['claude_code_version']}"
         for name in data.get("skills") or []:
             name = str(name)
+            if name in self.task_skills and name not in self.harness.skills:
+                self.loaded_skills.append(name)
+                self.events.append(
+                    Event(
+                        t=self._t(), type="artifact_loaded", artifact=TASK_SKILLS, evidence=f"task skill listed at init: {name}"
+                    )
+                )
+                continue
             if name in self.harness.skills:
                 path = self.harness.skill_path(name)
                 self.loaded_skills.append(name)
@@ -330,6 +369,8 @@ class TraceRecorder:
             skill = _skill_name(tool_input)
             if skill in self.harness.skills:
                 return self.harness.skill_path(skill), f"Skill tool invoked: {skill}"
+            if skill in self.task_skills:
+                return TASK_SKILLS, f"Skill tool invoked: {skill}"
             return None
         if name == "Read":
             rel = _rel(str(tool_input.get("file_path", "")), self.workdir)
@@ -339,6 +380,8 @@ class TraceRecorder:
                 skill = inner.split("/", 1)[0]
                 if skill in self.harness.skills:
                     return f"{self.harness.config.skills_dir}/{inner}", "skill file read with the Read tool"
+                if skill in self.task_skills:
+                    return TASK_SKILLS, f"task skill file read with the Read tool: {inner}"
         return None
 
 
@@ -449,6 +492,28 @@ class ClaudeAgentSDKAdapter:
             raise FatalAdapterError(f"isolate: the CLI at {real} is under a directory hidden from the agent")
         return found
 
+    def container_mounts(self) -> dict[str, str]:
+        """Read-only mounts a container task needs: the Claude CLI (a self-contained binary)."""
+        found = self.claude_bin or shutil.which("claude")
+        if not found:
+            raise FatalAdapterError("container tasks: no `claude` CLI on PATH; set adapter_options.claude_bin")
+        return {os.path.realpath(found): CONTAINER_CLI}
+
+    @staticmethod
+    def skill_sources(req: RunRequest) -> dict[str, Path]:
+        """Skill name -> source directory: the harness's skills, plus the task's own if the harness asks."""
+        h = req.harness
+        out = {name: h.root / h.config.skills_dir / name for name in h.skills}
+        if h.config.task_skills:
+            for name in req.task.skill_names:
+                out.setdefault(name, req.task.skills_dir / name)
+        return out
+
+    def install_in_container(self, req: RunRequest) -> None:
+        ctr = req.container
+        for name, src in self.skill_sources(req).items():
+            ctr.copy_in(src, f"{ctr.workdir.rstrip('/')}/{SKILLS_DIR.as_posix()}/{name}")
+
     def install(self, harness: Harness, workdir: Path) -> None:
         """Copy the harness's skills into the workdir where the CLI discovers project skills."""
         for name in harness.skills:
@@ -462,7 +527,8 @@ class ClaudeAgentSDKAdapter:
         h = req.harness
         cfg = h.config
         tools = list(cfg.allowed_tools)
-        if h.skills and "Skill" not in tools:
+        skills = list(self.skill_sources(req)) if req.container is not None else list(h.skills)
+        if skills and "Skill" not in tools:
             tools.append("Skill")
         if cfg.use_claude_code_preset:
             system_prompt: Any = {"type": "preset", "preset": "claude_code"}
@@ -476,7 +542,7 @@ class ClaudeAgentSDKAdapter:
             allowed_tools=tools,
             permission_mode="dontAsk",
             setting_sources=["project"],
-            skills=list(h.skills),
+            skills=skills,
             cwd=str(req.workdir),
             model=req.model,
             max_turns=cfg.max_turns,
@@ -488,7 +554,13 @@ class ClaudeAgentSDKAdapter:
             },
             env=self.env_for(req, config_dir or req.workdir.parent / "claude-config"),
         )
-        if self.isolate:
+        if req.container is not None:
+            wrapper = (config_dir or req.workdir) / "claude-in-container.sh"
+            wrapper.parent.mkdir(parents=True, exist_ok=True)
+            wrapper.write_text(container_wrapper(req.container.name, req.container.workdir, req.container.proxy))
+            wrapper.chmod(0o700)
+            kwargs["cli_path"] = str(wrapper)
+        elif self.isolate:
             kwargs["cli_path"] = str(ISOLATE_SCRIPT)
         if cfg.effort:
             kwargs["effort"] = cfg.effort
@@ -502,7 +574,7 @@ class ClaudeAgentSDKAdapter:
             env.update(gateway_env(self.base_url, os.environ.get(self.api_key_env, ""), req.model, self.small_model))
         elif self.api_key_env != API_KEY_VAR:
             env[API_KEY_VAR] = os.environ.get(self.api_key_env, "")
-        if self.isolate:
+        if self.isolate and req.container is None:  # a container is isolated by its own network and filesystem
             env.update(isolation_env(self._isolation_bin(), self.allow_hosts))
         return env
 
@@ -513,8 +585,13 @@ class ClaudeAgentSDKAdapter:
         except ImportError as e:  # pragma: no cover - exercised only without the extra
             raise RuntimeError("claude-agent-sdk is not installed: pip install 'harness-audit[claude]'") from e
 
-        self.install(req.harness, req.workdir)
-        rec = TraceRecorder(req.harness, req.workdir)
+        if req.container is not None:
+            await asyncio.to_thread(self.install_in_container, req)
+            task_skills = req.task.skill_names if req.harness.config.task_skills else []
+            rec = TraceRecorder(req.harness, Path(req.container.workdir), task_skills)
+        else:
+            self.install(req.harness, req.workdir)
+            rec = TraceRecorder(req.harness, req.workdir)
         rec.on_start()
         config_dir = Path(tempfile.mkdtemp(prefix="harness-audit-claude-config-"))
         options = self.options(req, rec, config_dir)

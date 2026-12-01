@@ -10,3 +10,4 @@ build/
 /report/
 /out/
 .env
+/examples/skillsbench/tasks/

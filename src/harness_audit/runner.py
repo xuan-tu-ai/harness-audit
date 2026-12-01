@@ -68,6 +68,13 @@ class ExperimentConfig(BaseModel):
             raise ValueError(f"adapter_options must not hold credentials ({bad}); name an environment variable instead")
         return v
 
+    container_allow_hosts: list[str] | None = Field(
+        None,
+        description="hosts a container task's agent may reach over HTTPS (default: api.anthropic.com and PyPI)",
+    )
+    container_upstream_proxy: str = Field(
+        "auto", description="HTTP proxy the container gates forward through: 'auto' (the host's HTTPS_PROXY), a URL, or '-'"
+    )
     pricing: dict[str, dict[str, float]] = Field(
         default_factory=dict,
         description="USD per million tokens by model id: {input, output[, cache_read, cache_write]}, for models "
@@ -156,6 +163,9 @@ class Runner:
         self.n_executed = 0
         self.n_cached = 0
         self.skipped: list[str] = []
+        self._gate: Any = None
+        self._open_gate: Any = None
+        self._ca: Path | None = None
 
     @property
     def adapter(self) -> Adapter:
@@ -262,6 +272,46 @@ class Runner:
             preflight = getattr(self.adapter, "preflight", None)
             if preflight is not None:
                 preflight()
+        container_tasks = sorted({j.task.id: j.task for j in todo if j.task.in_container}.values(), key=lambda t: t.id)
+        if container_tasks:
+            await self._prepare_containers(container_tasks, progress)
+        try:
+            return await self._execute_jobs(jobs, todo, records, max_cost, progress)
+        finally:
+            for g in (self._gate, self._open_gate):
+                if g is not None:
+                    g.stop()
+            self._gate = self._open_gate = None
+
+    async def _prepare_containers(self, tasks: list[Task], progress: Callable[[str], None]) -> None:
+        from .containers import DEFAULT_ALLOW_HOSTS, NetworkGate, build_image, docker_problem, host_ca_bundle, host_proxy
+
+        problem = docker_problem()
+        if problem:
+            raise FatalAdapterError(f"container tasks need a running Docker daemon: {problem}")
+        c = self.exp.config
+        allow = c.container_allow_hosts if c.container_allow_hosts is not None else list(DEFAULT_ALLOW_HOSTS)
+        upstream = (host_proxy() or "-") if c.container_upstream_proxy == "auto" else c.container_upstream_proxy
+        self._gate = NetworkGate(allow, upstream)
+        self._gate.start()
+        self._open_gate = NetworkGate(["*"], upstream)  # for verifiers only, after the agent has stopped
+        self._open_gate.start()
+        progress(f"container network gate at {self._gate.proxy_url}; allowed hosts: {', '.join(allow)}")
+        self._ca = host_ca_bundle()
+        if self._ca is not None:
+            progress(f"task images trust the host CA bundle {self._ca}")
+        for t in tasks:
+            progress(f"building image for {t.id}")
+            await asyncio.to_thread(build_image, t, 3600, self._ca, host_proxy())
+
+    async def _execute_jobs(
+        self,
+        jobs: list[Job],
+        todo: list[Job],
+        records: dict[str, RunRecord],
+        max_cost: float,
+        progress: Callable[[str], None],
+    ) -> list[RunRecord]:
         reserved = 0.0
         lock = asyncio.Lock()
         sem = asyncio.Semaphore(self.concurrency)
@@ -316,6 +366,8 @@ class Runner:
         return Path(tempfile.mkdtemp(prefix="harness-audit-run-", dir=base))
 
     async def _run_job(self, j: Job, budget: float) -> RunRecord | None:
+        if j.task.in_container:
+            return await self._run_container_job(j, budget)
         c = self.exp.config
         work = self._workdir()
         eh_before = evaluator_hash(j.task)
@@ -341,6 +393,10 @@ class Runner:
         finally:
             shutil.rmtree(work, ignore_errors=True)
         sc = await asyncio.to_thread(score_workspace, j.task, final, c.eval_timeout_s)
+        return self._record(j, res, sc, eh_before, eh_after, entry)
+
+    def _record(self, j: Job, res: AdapterResult, sc: Any, eh_before: str, eh_after: str, entry: Path) -> RunRecord:
+        c = self.exp.config
         rec = RunRecord(
             run_id=j.run_id,
             task_id=j.task.id,
@@ -374,9 +430,39 @@ class Runner:
         )
         return rec
 
+    async def _run_container_job(self, j: Job, budget: float) -> RunRecord | None:
+        """Run one job in the task's own container; the task's verifier scores it there afterwards."""
+        from .containers import TaskContainer
+
+        c = self.exp.config
+        spec = j.task.spec.container
+        assert spec is not None
+        work = self._workdir()  # host-side scratch directory for the adapter (the agent works inside the container)
+        eh_before = evaluator_hash(j.task)
+        mounts = getattr(self.adapter, "container_mounts", lambda: {})()
+        ctr = await asyncio.to_thread(TaskContainer.start, j.task, self._gate, mounts, self._ca)
+        try:
+            req = RunRequest(j.task, j.harness, work, j.seed, c.model, budget, spec.agent_timeout_s, container=ctr)
+            try:
+                res = await self.adapter.run(req)
+            except FatalAdapterError:
+                raise
+            except Exception as e:  # noqa: BLE001 - one broken run must not lose the others
+                res = AdapterResult(status="error", error=f"{type(e).__name__}: {str(e)[:300]}")
+            if res.status == "api_error":
+                return None
+            eh_after = evaluator_hash(j.task)
+            sc = await asyncio.to_thread(ctr.verify, j.task.evaluator_dir, spec.verifier_timeout_s, self._open_gate.proxy_url)
+            entry = self._entry(j)
+            await asyncio.to_thread(ctr.snapshot, entry / "workspace")
+        finally:
+            await asyncio.to_thread(ctr.remove)
+            shutil.rmtree(work, ignore_errors=True)
+        return self._record(j, res, sc, eh_before, eh_after, entry)
+
     def _rescore_if_needed(self, j: Job, r: RunRecord) -> RunRecord:
         eh = evaluator_hash(j.task)
-        if r.evaluator_hash == eh:
+        if r.evaluator_hash == eh or j.task.in_container:  # container runs cannot be re-scored from a copy
             return r
         final = self._entry(j) / "workspace"
         if not final.exists():

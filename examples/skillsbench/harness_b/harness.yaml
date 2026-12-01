@@ -1,0 +1,7 @@
+# Candidate: the baseline plus each task's curated Skills (SkillsBench's "curated Skills" condition).
+name: claude-code+task-skills
+system_prompt_file: null
+use_claude_code_preset: true
+allowed_tools: [Read, Edit, Write, MultiEdit, Bash, Glob, Grep, TodoWrite]
+max_turns: 100
+task_skills: true

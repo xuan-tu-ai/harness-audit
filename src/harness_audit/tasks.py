@@ -17,6 +17,21 @@ from .io import InputError
 from .schema import SPLITS, Split
 
 
+class ContainerSpec(BaseModel):
+    """A task that runs in its own Docker container (``workspace/`` is the build context).
+
+    The agent works inside the container; afterwards the evaluator directory is copied in and its
+    ``test.sh`` is run there (SkillsBench / Harbor layout: it writes ``/logs/verifier/reward.txt``).
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    cpus: float = 1
+    memory_mb: int = 4096
+    agent_timeout_s: float = 900
+    verifier_timeout_s: float = 900
+
+
 class TaskSpec(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -24,6 +39,9 @@ class TaskSpec(BaseModel):
     group: str
     split: Split
     prompt: str
+    container: ContainerSpec | None = None
+    source: str | None = None
+    """Where the task came from (benchmark, version, commit); informational."""
 
 
 @dataclass(frozen=True)
@@ -44,6 +62,20 @@ class Task:
     def evaluator_dir(self) -> Path:
         return self.root / "evaluator"
 
+    @property
+    def skills_dir(self) -> Path:
+        """Skills shipped with the task (installed only by a harness with ``task_skills: true``)."""
+        return self.root / "skills"
+
+    @property
+    def skill_names(self) -> list[str]:
+        d = self.skills_dir
+        return sorted(p.name for p in d.iterdir() if (p / "SKILL.md").exists()) if d.is_dir() else []
+
+    @property
+    def in_container(self) -> bool:
+        return self.spec.container is not None
+
 
 def load_task(root: str | Path) -> Task:
     base = Path(root)
@@ -56,6 +88,8 @@ def load_task(root: str | Path) -> Task:
     for sub in ("workspace", "evaluator"):
         if not (base / sub).is_dir():
             raise InputError(f"{base}: missing {sub}/ directory")
+    if spec.container is not None and not (base / "workspace" / "Dockerfile").exists():
+        raise InputError(f"{base}: a container task needs workspace/Dockerfile")
     # Content hash of what the agent sees: prompt + workspace (not the id, split, or hidden evaluator).
     # A renamed copy keeps its hash; a changed evaluator re-scores cached runs instead of re-running them.
     content = spec.prompt.encode() + b"\0" + dir_hash(base / "workspace").encode()

@@ -105,8 +105,14 @@ class ScoreResult:
     error: str | None = None
 
 
+CONTAINER_SCORER_VERSION = "container-verifier-v1"
+"""Container tasks are scored by their own ``test.sh`` inside the container (see ``containers.py``)."""
+
+
 def evaluator_hash(task: Task) -> str:
     """Hash of the scorer program and the task's hidden evaluator directory."""
+    if task.in_container:
+        return dir_hash(task.evaluator_dir, extra=CONTAINER_SCORER_VERSION.encode())
     return dir_hash(task.evaluator_dir, extra=(SCORER_VERSION + RUNNER).encode())
 
 

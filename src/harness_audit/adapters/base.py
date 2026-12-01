@@ -27,6 +27,9 @@ class RunRequest:
     model: str
     max_budget_usd: float
     timeout_s: float
+    container: Any = None
+    """For a container task: the running ``TaskContainer`` (``name``, ``workdir``, ``proxy``). ``workdir``
+    is then a host-side scratch directory and the agent must work inside the container."""
 
 
 @dataclass

@@ -1,0 +1,22 @@
+# SkillsBench tasks for the Opus 5.5 experiment (chosen 2026-12-01, before any run of ours).
+#
+# Rule, fixed before choosing: from the published SkillsBench trials
+# (experiments/metrics-dashboard/src/data/metrics-registry.json at this commit), take the tasks where
+# Claude Code with claude-opus-4-5 *without* Skills (jobs skillsbench-main-without-skills-pass1/2) passed
+# between 20% and 80% of its trials, so the baseline is neither at zero nor at the ceiling. Only the
+# no-Skills side was looked at: choosing on the with-Skills results would select tasks where Skills are
+# already known to help. Of the 11 such tasks in tasks/, drop those whose image installs a web browser
+# (data-to-d3: Chromium/Playwright), which leaves 10. trend-anomaly-causal-inference has data but is not
+# in tasks/ at this commit.
+commit: 2adce5ab404c
+tasks:
+  dapt-intrusion-detection: report
+  dialogue-parser: report
+  energy-ac-optimal-power-flow: report
+  exoplanet-detection-period: report
+  hvac-control: report
+  lake-warming-attribution: report
+  mario-coin-counting: report
+  pptx-reference-formatting: report
+  sales-pivot-analysis: report
+  travel-planning: report

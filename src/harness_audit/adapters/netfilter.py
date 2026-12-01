@@ -5,6 +5,9 @@ requests on the Unix socket SOCK and forward only those whose host is in ALLOW (
 exact names) and port is 443, directly or through the HTTP proxy UPSTREAM (``http://host:port``,
 or ``-`` for none). Everything else gets ``403``.
 
+``serve-tcp HOST PORT ALLOW UPSTREAM``: the same gate on a TCP address (port 0 picks one and prints
+it), for containers on an internal Docker network that reach the host only at the network's gateway.
+
 ``bridge PORT SOCK``: inside the namespace (no other network), bring ``lo`` up and relay TCP
 connections on 127.0.0.1:PORT to SOCK, so the CLI can use ``HTTPS_PROXY=http://127.0.0.1:PORT``.
 
@@ -44,11 +47,24 @@ async def read_head(r: asyncio.StreamReader) -> bytes:
 
 
 def allowed(target: str, allow: set[str]) -> bool:
+    """``host:443`` for a listed host; ``*`` in the list allows every host and port (an open gate)."""
+    if "*" in allow:
+        return True
     host, _, port = target.rpartition(":")
     return port == "443" and host.lower() in allow
 
 
-async def serve(sock: str, allow_csv: str, upstream: str) -> None:
+async def forward_plain(head: bytes, uri: str, r: asyncio.StreamReader, w: asyncio.StreamWriter, up) -> None:  # type: ignore[no-untyped-def]
+    """Plain HTTP goes straight to the origin: proxies that only tunnel CONNECT refuse it (405)."""
+    u = urlsplit(uri)
+    r2, w2 = await asyncio.open_connection(u.hostname, u.port or 80)
+    w2.write(head)
+    await w2.drain()
+    await splice(r, w, r2, w2)
+
+
+def gate_handler(allow_csv: str, upstream: str):  # type: ignore[no-untyped-def]
+    """Connection handler that forwards CONNECT to allowed hosts only."""
     allow = {h.strip().lower() for h in allow_csv.split(",") if h.strip()}
     up = None if upstream in ("", "-") else urlsplit(upstream)
 
@@ -56,6 +72,10 @@ async def serve(sock: str, allow_csv: str, upstream: str) -> None:
         try:
             head = await read_head(r)
             parts = head.split(b"\r\n", 1)[0].decode("latin-1").split()
+            if len(parts) >= 2 and parts[0].upper() != "CONNECT" and "*" in allow:
+                # Plain HTTP through an open gate (e.g. apt): pass the request on as it came.
+                await forward_plain(head, parts[1], r, w, up)
+                return
             if len(parts) < 2 or parts[0].upper() != "CONNECT" or not allowed(parts[1], allow):
                 w.write(b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\n\r\n")
                 await w.drain()
@@ -83,7 +103,19 @@ async def serve(sock: str, allow_csv: str, upstream: str) -> None:
             with contextlib.suppress(Exception):
                 w.close()
 
-    server = await asyncio.start_unix_server(handle, path=sock)
+    return handle
+
+
+async def serve(sock: str, allow_csv: str, upstream: str) -> None:
+    server = await asyncio.start_unix_server(gate_handler(allow_csv, upstream), path=sock)
+    async with server:
+        await server.serve_forever()
+
+
+async def serve_tcp(host: str, port: int, allow_csv: str, upstream: str) -> None:
+    """The same gate on a TCP address, e.g. the gateway of an internal Docker network."""
+    server = await asyncio.start_server(gate_handler(allow_csv, upstream), host, port)
+    print(f"listening {host}:{server.sockets[0].getsockname()[1]}", flush=True)
     async with server:
         await server.serve_forever()
 
@@ -112,11 +144,13 @@ async def bridge(port: int, sock: str) -> None:
 def main(argv: list[str]) -> None:
     if argv[:1] == ["serve"] and len(argv) == 4:
         asyncio.run(serve(argv[1], argv[2], argv[3]))
+    elif argv[:1] == ["serve-tcp"] and len(argv) == 5:
+        asyncio.run(serve_tcp(argv[1], int(argv[2]), argv[3], argv[4]))
     elif argv[:1] == ["bridge"] and len(argv) == 3:
         loopback_up()
         asyncio.run(bridge(int(argv[1]), argv[2]))
     else:
-        raise SystemExit("usage: netfilter.py serve SOCK ALLOW UPSTREAM | bridge PORT SOCK")
+        raise SystemExit("usage: netfilter.py serve SOCK ALLOW UPSTREAM | serve-tcp HOST PORT ALLOW UPSTREAM | bridge PORT SOCK")
 
 
 if __name__ == "__main__":
