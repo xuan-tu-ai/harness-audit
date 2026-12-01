@@ -249,6 +249,7 @@ class TraceRecorder:
         self.effort_levels: set[str] = set()
         self.main_models: list[str] = []
         self._message_ids: set[str] = set()
+        self._usage_by_message: dict[str, tuple[str, dict[str, Any]]] = {}
         self._anonymous_messages = 0
         self.runtime: str | None = None
 
@@ -350,10 +351,12 @@ class TraceRecorder:
             self.set_outcome(tool_use_id or input_data.get("tool_use_id"), False)
         return {}
 
-    def on_assistant(self, model: str | None, message_id: str | None, parent_tool_use_id: str | None) -> None:
+    def on_assistant(self, model: str | None, message_id: str | None, parent_tool_use_id: str | None, usage: Any = None) -> None:
         """One assistant message: counts model requests (sub-agents included) and the served model id."""
         if message_id:
             self._message_ids.add(message_id)
+            if isinstance(usage, dict) and model and model != SYNTHETIC:
+                self._usage_by_message[message_id] = (model, usage)  # one API response may span several messages
         else:
             self._anonymous_messages += 1
         if model and model != SYNTHETIC and parent_tool_use_id is None and model not in self.main_models:
@@ -391,6 +394,33 @@ class TraceRecorder:
                 if skill in self.task_skills:
                     return TASK_SKILLS, f"task skill file read with the Read tool: {inner}"
         return None
+
+
+def partial_usage(rec: TraceRecorder, tool_calls: int, wall_s: float) -> Usage:
+    """Usage summed from per-message usage, for a run cut off before its result (timeout, error).
+
+    Without it, such a run has no cost, and the budget guard charges it the full per-run cap.
+    """
+    keys = ("input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")
+    totals = dict.fromkeys(keys, 0)
+    cost: float | None = 0.0
+    for model, u in rec._usage_by_message.values():
+        part = Usage(**{k: int(u.get(k) or 0) for k in keys})
+        for k in keys:
+            totals[k] += getattr(part, k) or 0
+        try:
+            cost = None if cost is None else cost + cost_from_usage(model, part)
+        except KeyError:
+            cost = None
+    seen = bool(rec._usage_by_message)
+    return Usage(
+        **({k: v for k, v in totals.items()} if seen else {}),
+        cost_usd=round(cost, 6) if seen and cost is not None else None,
+        tool_calls=tool_calls,
+        wall_s=round(wall_s, 3),
+        model_calls=rec.model_calls,
+        attempts=1,
+    )
 
 
 def result_usage(msg: Any, model: str, tool_calls: int, wall_s: float, model_calls: int | None = None) -> Usage:
@@ -625,7 +655,7 @@ class ClaudeAgentSDKAdapter:
                     rec.on_init(msg.data)
                     model_seen = msg.data.get("model") or model_seen
                 elif isinstance(msg, AssistantMessage):
-                    rec.on_assistant(msg.model, msg.message_id, msg.parent_tool_use_id)
+                    rec.on_assistant(msg.model, msg.message_id, msg.parent_tool_use_id, getattr(msg, "usage", None))
                 elif isinstance(msg, UserMessage) and isinstance(msg.content, list):
                     for block in msg.content:
                         if isinstance(block, ToolResultBlock):
@@ -669,7 +699,7 @@ class ClaudeAgentSDKAdapter:
                     if text.startswith("API Error"):
                         status = "api_error"  # the endpoint failed; the run says nothing about the harness
         else:
-            usage = Usage(tool_calls=rec.tool_calls, wall_s=round(wall, 3), model_calls=rec.model_calls, attempts=1)
+            usage = partial_usage(rec, rec.tool_calls, wall)
         if rec.external_skills:
             rec.events.append(
                 Event(t=0.0, type="external_skills", evidence="skills not from this harness: " + ", ".join(rec.external_skills))

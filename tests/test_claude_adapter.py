@@ -368,3 +368,21 @@ def test_long_shell_commands_keep_later_steps(tmp_path: Path) -> None:
     s = mod.summarize("Bash", {"command": cmd}, tmp_path)
     assert s.endswith("python test_spec.py") and len(s) > mod.SUMMARY_MAX
     assert len(mod.summarize("Read", {"file_path": str(tmp_path / ("a" * 300))}, tmp_path)) == mod.SUMMARY_MAX
+
+
+def test_a_run_cut_off_before_its_result_still_reports_its_cost(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Seen with Haiku on SkillsBench: timeouts had no cost and were charged the whole per-run cap."""
+    req = _req(tmp_path)
+
+    async def slow(*, prompt, options):
+        u = {"input_tokens": 1000, "output_tokens": 100, "cache_read_input_tokens": 10000}
+        for _ in range(2):  # one API response split over two messages: counted once
+            yield sdk.AssistantMessage(content=[sdk.TextBlock(text="x")], model="claude-haiku-5-5", message_id="m1", usage=u)
+        yield sdk.AssistantMessage(content=[sdk.TextBlock(text="y")], model="claude-haiku-5-5", message_id="m2", usage=u)
+        await asyncio.sleep(10)
+
+    monkeypatch.setattr(sdk, "query", slow)
+    req = RunRequest(req.task, req.harness, req.workdir, 0, "claude-haiku-5-5", 0.1, 0.5)
+    res = asyncio.run(mod.ClaudeAgentSDKAdapter().run(req))
+    assert res.status == "timeout" and res.usage.input_tokens == 2000 and res.usage.output_tokens == 100 * 2
+    assert res.usage.cost_usd == pytest.approx(2 * (1000 * 0.10 + 100 * 0.50 + 10000 * 0.01) / 1e6)
