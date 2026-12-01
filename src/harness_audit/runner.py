@@ -150,6 +150,8 @@ class BudgetError(Exception):
 class Runner:
     """Plans, executes (with cache and budget guard) and assembles records + manifest."""
 
+    build_retry_delay_s = 30.0
+
     def __init__(
         self,
         exp: Experiment,
@@ -167,6 +169,7 @@ class Runner:
         self.n_executed = 0
         self.n_cached = 0
         self.skipped: list[str] = []
+        self._progress: Callable[[str], None] = lambda s: None
         self._gate: Any = None
         self._open_gate: Any = None
         self._ca: Path | None = None
@@ -263,7 +266,8 @@ class Runner:
     def execute(self, jobs: list[Job], max_cost: float, progress: Callable[[str], None] | None = None) -> list[RunRecord]:
         if max_cost <= 0:
             raise BudgetError("--max-cost must be positive")
-        return asyncio.run(self._execute(jobs, max_cost, progress or (lambda s: None)))
+        self._progress = progress or (lambda s: None)
+        return asyncio.run(self._execute(jobs, max_cost, self._progress))
 
     async def _execute(self, jobs: list[Job], max_cost: float, progress: Callable[[str], None]) -> list[RunRecord]:
         records: dict[str, RunRecord] = {}
@@ -350,10 +354,11 @@ class Runner:
                 finally:
                     async with lock:
                         reserved -= cap
-                if rec is None:  # the model endpoint failed: not a result, not cached, rerun next time
+                if rec is None:  # the model endpoint or the task image failed: not a result, not cached
                     async with lock:
-                        self.skipped.append(j.run_id)
-                    progress(f"{j.run_id}: model endpoint error; not recorded (rerun to retry)")
+                        if j.run_id not in self.skipped:
+                            self.skipped.append(j.run_id)
+                    progress(f"{j.run_id}: not recorded (model endpoint or image build failed; rerun to retry)")
                     return
                 cost = rec.usage.cost_usd if rec.usage and rec.usage.cost_usd is not None else cap
                 async with lock:
@@ -449,12 +454,26 @@ class Runner:
 
         c = self.exp.config
 
+        from .containers import ContainerError
+
         async def ensure_built(task: Task) -> None:
             async with self._build_locks.setdefault(task.id, asyncio.Lock()):
-                await asyncio.to_thread(build_image, task, 3600, self._ca, host_proxy())
+                for attempt in range(3):  # package mirrors fail now and then; the task is not at fault
+                    try:
+                        await asyncio.to_thread(build_image, task, 3600, self._ca, host_proxy())
+                        return
+                    except ContainerError:
+                        if attempt == 2:
+                            raise
+                        await asyncio.sleep(self.build_retry_delay_s * (attempt + 1))
 
         try:
-            await ensure_built(j.task)
+            try:
+                await ensure_built(j.task)
+            except ContainerError as e:
+                self.skipped.append(j.run_id)
+                self._progress(f"{j.run_id}: image build failed, run not recorded: {str(e)[-200:]}")
+                return None
             if c.container_prune_images:
                 # Build the next task's image while this one runs (images are built one task at a time).
                 ids = [t.id for t in self._task_order]

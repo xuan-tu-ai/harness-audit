@@ -241,3 +241,48 @@ def test_real_container_verifier_and_network_gate(tmp_path: Path) -> None:
         == ""
         or True
     )
+
+
+def test_a_failing_image_build_skips_that_task_only(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from harness_audit.runner import Runner, load_experiment
+
+    exp_dir = tmp_path / "exp"
+    shutil.copytree(SB / "harness_a", exp_dir / "harness_a")
+    shutil.copytree(SB / "harness_b", exp_dir / "harness_b")
+    shutil.copytree(import_toy(tmp_path), exp_dir / "tasks" / "toy")
+    cfg = yaml.safe_load((SB / "experiment.opus.yaml").read_text())
+    cfg.update(seeds=1, container_prune_images=True)
+    (exp_dir / "e.yaml").write_text(yaml.safe_dump(cfg))
+    attempts: list[int] = []
+
+    class Gate:
+        proxy_url = "http://gw:1"
+
+        def __init__(self, *a: object) -> None: ...
+
+        def start(self) -> None: ...
+
+        def stop(self) -> None: ...
+
+    def failing_build(*a: object, **k: object) -> str:
+        attempts.append(1)
+        raise containers.ContainerError("apt-get failed")
+
+    monkeypatch.setattr(containers, "NetworkGate", Gate)
+    monkeypatch.setattr(containers, "docker_problem", lambda: None)
+    monkeypatch.setattr(containers, "build_image", failing_build)
+    monkeypatch.setattr(containers, "remove_image", lambda *a, **k: None)
+
+    class Adapter:
+        id = "fake/1"
+
+        def installed_paths(self) -> list[str]:
+            return []
+
+        async def run(self, req: RunRequest) -> AdapterResult:  # pragma: no cover - never reached
+            raise AssertionError
+
+    r = Runner(load_experiment(exp_dir / "e.yaml"), cache_dir=tmp_path / "cache", adapter=Adapter())
+    r.build_retry_delay_s = 0
+    assert r.execute(r.plan(), 10.0) == [] and sorted(r.skipped) == ["A-skillsbench/toy-s0", "B-skillsbench/toy-s0"]
+    assert len(attempts) == 6  # three tries per job (the second job tries again)
