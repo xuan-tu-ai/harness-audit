@@ -49,14 +49,14 @@ tasks:
   mario-coin-counting: report
 excluded_before_cutoff:
   flink-query: reference solution scores 0.0 (0/3 tests) under the network policy
-  fix-build-agentops: 'image does not build here: ker/containerd/daemon/io.containerd.snapshotter.v1.overlayfs/snapshots/2341/fs/usr/local/include/node/openssl/pem.h: no space left on device'
+  fix-build-agentops: image larger than this host's free disk (19 GB); failed again when checked alone
   parallel-tfidf-search: reference solution scores 0.0 (4/5 tests) under the network policy
   earthquake-phase-association: 'image does not build here: sbench==0.10.2 git+https://github.com/AI4EPS/GaMMA.git@f6b1ac7680f50bcc7d5d3928361ba02a7df0f523" did not complete successfully: exit code: 1'
   radar-vital-signs: Dockerfile copies the skills into the image (no clean no-Skills condition)
   simpo-code-reproduction: reference solution scores 0.0 (0/0 tests) under the network policy
   seismic-phase-picking: 'image does not build here: tempt + 1))\nelse:\n raise RuntimeError(\"SeisBench model preload failed\") from last_error\nPY" did not complete successfully: exit code: 1'
   setup-fuzzing-py: reference solution scores 0.0 (0/2 tests) under the network policy
-  multilingual-video-dubbing: 'image does not build here: peak-ng git libgomp1 libsox-dev sox wget build-essential cmake && rm -rf /var/lib/apt/lists/*" did not complete successfully: exit code: 100'
+  multilingual-video-dubbing: 'image does not build here: apt-get install fails (exit 100); failed again when checked alone'
   python-scala-translation: 'image does not build here:  | gzip -d > cs && chmod +x cs && ./cs setup --yes && ./cs install scala:2.13.12 scalac:2.13.12" did not complete successfully: exit code: 1'
   fix-build-google-auto: reference solution scores 0.0 (0/0 tests) under the network policy
   spring-boot-jakarta-migration: reference solution scores 0.0 (8/10 tests) under the network policy

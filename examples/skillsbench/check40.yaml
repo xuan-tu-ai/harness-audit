@@ -116,9 +116,9 @@ checked:
     seconds: 232
   fix-build-agentops:
     ok: false
-    error: 'ContainerError: -t: ERROR: failed to build: failed to solve: failed to extract layer sha256:0370bafa06bc8bd156d5b33240b4f15f405df7216dc83d543b2d0ad2f8e869aa: write /var/lib/docker/containerd/daemon/io.containerd.snapshotter.v1.overlayfs/snapshots/2341/fs/usr/local/include/node/openssl/pem.h:
+    error: 'ContainerError: led to extract layer sha256:0370bafa06bc8bd156d5b33240b4f15f405df7216dc83d543b2d0ad2f8e869aa: write /var/lib/docker/containerd/daemon/io.containerd.snapshotter.v1.overlayfs/snapshots/2943/fs/usr/share/miniconda/lib/python3.11/lib-dynload/cmath.cpython-311-x86_64-linux-gnu.so:
       no space left on device'
-    rechecked: after freeing disk space
+    rechecked: alone, with 19 GB free
   pddl-airport-planning:
     ok: true
     oracle: 1.0
@@ -345,7 +345,7 @@ checked:
     ok: false
     error: 'ContainerError: d to build: failed to solve: process "/bin/sh -c apt-get update && apt-get install -y     python3 python3-pip python3-dev python3-venv     ffmpeg espeak-ng git     libgomp1 libsox-dev
       sox wget     build-essential cmake     && rm -rf /var/lib/apt/lists/*" did not complete successfully: exit code: 100'
-    rechecked: after freeing disk space
+    rechecked: alone, with 19 GB free
   mars-clouds-clustering:
     ok: true
     oracle: 1.0
