@@ -15,7 +15,7 @@ adapter_options:
 tasks_dir: tasks
 harness_a: harness_a
 harness_b: harness_b
-seeds: 1
+seeds: 3
 aa: false
 splits: [report]
 per_run_max_usd: 3.00   # the SDK's per-run cap and the --max-cost reservation (Anthropic list prices)
