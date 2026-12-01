@@ -226,13 +226,19 @@ it).
 
 ## Dogfood results
 
-**TBD.** The example experiment has not been run with the API yet, so this section has no numbers. It will
-show the real report for `examples/` with Claude Haiku once that run has been made and its cost approved.
+**Claude Opus 5.5, polyglot tasks (2026-12-01)**: Claude Code with and without a `spec-to-tests` skill, 12
+Exercism exercises × 3 seeds × 2 arms, isolated runs, $5.18. Opus scored 1.00 in 70 of 72 runs (A 0.994,
+B 0.987; paired difference −0.006, CI [−0.019, +0.000]), so these tasks cannot show a gain for Opus. Verdicts:
+Selection PARTIAL, Activation PASS, Attribution PARTIAL (B used ×1.4 the output tokens), Improvement PARTIAL.
+Details, adherence and a known rubric limit: [docs/results/polyglot-opus-2026-12-01.md](docs/results/polyglot-opus-2026-12-01.md).
 
-Expected from the design (not a result): with 5 admission tasks the admission gate cannot pass for any gain
-(`ε = 1.095 > 1`), and with 4 held-out-group report tasks the sign-flip test cannot reach p < 0.05. The
-report states both limits next to the numbers. A larger task set is needed for those two checks to be able
-to pass.
+Earlier, smaller runs: [Token Harbor smoke test](docs/results/tokenharbor-smoke-2026-11-08.md) (harness-audit's
+own agent loop; every run solved its task). The Token Harbor run of the polyglot experiment with
+`deepseek-v4.1-flash` and `claude-haiku-5.5` stopped when the gateway quota ran out and has no result.
+
+The small bug-fix example in `examples/` (Haiku through the Claude Agent SDK) has not been run with the API.
+Expected from its design (not a result): with 5 admission tasks the admission gate cannot pass for any gain
+(`ε = 1.095 > 1`), and with 4 held-out-group report tasks the sign-flip test cannot reach p < 0.05.
 
 ### Through an OpenAI-compatible gateway
 
