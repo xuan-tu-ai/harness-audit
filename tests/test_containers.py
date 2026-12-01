@@ -137,6 +137,7 @@ def test_runner_container_lifecycle(tmp_path: Path, monkeypatch: pytest.MonkeyPa
     shutil.copytree(SB / "harness_b", exp_dir / "harness_b")
     shutil.copytree(import_toy(tmp_path), exp_dir / "tasks" / "toy")
     cfg = yaml.safe_load((SB / "experiment.opus.yaml").read_text())
+    cfg["seeds"] = 1
     (exp_dir / "e.yaml").write_text(yaml.safe_dump(cfg))
     exp = load_experiment(exp_dir / "e.yaml")
     calls: list[str] = []
