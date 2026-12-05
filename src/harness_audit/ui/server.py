@@ -7,6 +7,7 @@ local address are refused (DNS rebinding), and so are state-changing requests fr
 
 from __future__ import annotations
 
+import mimetypes
 import os
 from pathlib import Path
 from typing import Any
@@ -22,6 +23,19 @@ from . import doctor as doctor_mod
 from . import jobs, presets
 from .store import Store, headline, per_task, run_row
 
+
+def _fix_mimetypes() -> None:
+    """On Windows, mimetypes reads the registry, which often maps .js to text/plain; browsers then refuse to run
+    the app's module script and show a blank page. Set the types the app serves explicitly."""
+    for type_, ext in (
+        ("text/javascript", ".js"),
+        ("text/css", ".css"),
+        ("image/svg+xml", ".svg"),
+        ("application/json", ".json"),
+    ):
+        mimetypes.add_type(type_, ext)
+
+
 STATIC = Path(__file__).resolve().parent / "static"
 COOKIE = "ha_token"
 
@@ -31,6 +45,7 @@ def default_home() -> Path:
 
 
 def create_app(home: Path | None = None, token: str | None = None, allowed_hosts: set[str] | None = None) -> FastAPI:
+    _fix_mimetypes()
     home = (home or default_home()).expanduser()
     home.mkdir(parents=True, exist_ok=True)
     store = Store(home)

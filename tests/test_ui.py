@@ -170,3 +170,33 @@ def test_experiment_yaml_is_absolute_and_loads(tmp_path: Path) -> None:
     p.write_text(yaml.safe_dump(cfg))
     exp = load_experiment(p)
     assert exp.harness_b.skills and exp.config.adapter_options["api_key_env"] == "ANTHROPIC_API_KEY"
+
+
+def test_assets_are_served_as_javascript_even_if_the_registry_says_text_plain(tmp_path: Path) -> None:
+    import mimetypes
+
+    mimetypes.add_type("text/plain", ".js")  # what a Windows registry often says
+    try:
+        c = TestClient(create_app(tmp_path / "home"))
+        page = c.get("/").text
+        js = next(part.split('"')[0] for part in page.split('src="/assets/')[1:] if part.split('"')[0].endswith(".js"))
+        r = c.get(f"/assets/{js}")
+        assert r.status_code == 200
+        assert r.headers["content-type"].startswith("text/javascript")
+    finally:
+        mimetypes.add_type("text/javascript", ".js")
+
+
+def test_alive_reports_a_finished_process_as_stopped() -> None:
+    import subprocess
+    import sys
+
+    p = subprocess.Popen([sys.executable, "-c", "pass"])
+    p.wait()
+    assert jobs._alive(p.pid) is False
+    q = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(5)"])
+    try:
+        assert jobs._alive(q.pid) is True
+    finally:
+        q.kill()
+        q.wait()

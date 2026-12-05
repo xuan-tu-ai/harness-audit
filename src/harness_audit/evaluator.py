@@ -34,7 +34,14 @@ def _alarm(signum, frame):
     raise TestTimeout(f"test took longer than {PER_TEST_S}s")
 
 
-signal.signal(signal.SIGALRM, _alarm)
+HAS_ALARM = hasattr(signal, "SIGALRM")  # not on Windows: there, only the whole evaluation has a time limit
+if HAS_ALARM:
+    signal.signal(signal.SIGALRM, _alarm)
+
+
+def alarm(seconds):
+    if HAS_ALARM:
+        signal.alarm(seconds)
 
 
 def flat(suite):
@@ -68,24 +75,24 @@ for f in sorted(pathlib.Path(hidden).glob("test_*.py")):
     for name in sorted(n for n in dir(mod) if n.startswith("test_") and callable(getattr(mod, n))):
         if isinstance(getattr(mod, name), type):
             continue
-        signal.alarm(PER_TEST_S)
+        alarm(PER_TEST_S)
         try:
             getattr(mod, name)()
             record(f"{f.stem}.{name}", None)
         except BaseException as e:
             record(f"{f.stem}.{name}", repr(e))
         finally:
-            signal.alarm(0)
+            alarm(0)
     # unittest.TestCase methods (Exercism-style tests); each test method counts once.
     for case in flat(unittest.TestLoader().loadTestsFromModule(mod)):
         res = unittest.TestResult()
-        signal.alarm(PER_TEST_S)
+        alarm(PER_TEST_S)
         try:
             case.run(res)
         except BaseException as e:
             res.errors.append((case, repr(e)))
         finally:
-            signal.alarm(0)
+            alarm(0)
         bad = res.failures + res.errors + [(c, "skipped: " + r) for c, r in res.skipped] + [
             (c, "unexpected success") for c in res.unexpectedSuccesses
         ]

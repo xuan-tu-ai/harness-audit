@@ -112,9 +112,25 @@ def _write_state(e: Experiment, state: dict[str, Any]) -> None:
     (e.path / "run.json").write_text(json.dumps(state, indent=2), encoding="utf-8")
 
 
+WINDOWS = os.name == "nt"
+
+
 def _alive(pid: int | None) -> bool:
     if not pid:
         return False
+    if WINDOWS:  # os.kill(pid, 0) would send CTRL_C_EVENT on Windows
+        import ctypes
+
+        kernel32 = ctypes.windll.kernel32  # type: ignore[attr-defined]
+        handle = kernel32.OpenProcess(0x1000, False, int(pid))  # PROCESS_QUERY_LIMITED_INFORMATION
+        if not handle:
+            return False
+        try:
+            code = ctypes.c_ulong()
+            ok = kernel32.GetExitCodeProcess(handle, ctypes.byref(code))
+            return bool(ok) and code.value == 259  # STILL_ACTIVE
+        finally:
+            kernel32.CloseHandle(handle)
     try:
         os.kill(pid, 0)
     except OSError:
@@ -124,6 +140,15 @@ def _alive(pid: int | None) -> bool:
             return f.read().split(")")[-1].split()[0] != "Z"
     except OSError:
         return True
+
+
+def _kill_tree(pid: int, force: bool) -> None:
+    """Stop the run and everything it started (its process group on POSIX, its process tree on Windows)."""
+    with contextlib.suppress(OSError):
+        if WINDOWS:
+            subprocess.run(["taskkill", "/T", *(["/F"] if force else []), "/PID", str(pid)], capture_output=True, check=False)
+        else:
+            os.killpg(pid, signal.SIGKILL if force else signal.SIGTERM)
 
 
 _children: dict[str, subprocess.Popen[bytes]] = {}
@@ -140,7 +165,8 @@ def start_run(e: Experiment, cache: Path, max_cost: float, concurrency: int) -> 
     ]  # fmt: skip
     env = {**os.environ, "HARNESS_AUDIT_EXPERIMENT_ID": e.id, "PYTHONUNBUFFERED": "1"}
     log = open(e.log_path, "wb")  # noqa: SIM115 - handed to the child process
-    proc = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, cwd=e.path, env=env, start_new_session=True)
+    group = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if WINDOWS else {"start_new_session": True}  # type: ignore[attr-defined]
+    proc = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, cwd=e.path, env=env, **group)
     log.close()
     _children[e.id] = proc
     state = {
@@ -158,15 +184,13 @@ def stop_run(e: Experiment) -> dict[str, Any]:
     state = _read_state(e)
     pid = state.get("pid")
     if pid and _alive(pid):
-        with contextlib.suppress(OSError):
-            os.killpg(pid, signal.SIGTERM)
+        _kill_tree(pid, force=False)
         for _ in range(20):
             if not _alive(pid):
                 break
             time.sleep(0.25)
         if _alive(pid):
-            with contextlib.suppress(OSError):
-                os.killpg(pid, signal.SIGKILL)
+            _kill_tree(pid, force=True)
     if shutil.which("docker"):
         ids = subprocess.run(
             ["docker", "ps", "-aq", "--filter", f"label=harness-audit.experiment={e.id}"],
