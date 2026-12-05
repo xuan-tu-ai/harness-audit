@@ -87,7 +87,9 @@ def main() -> int:
     ap.add_argument("--report", type=Path)
     ap.add_argument("--skip-empty", action="store_true", help="do not score the untouched start state")
     ap.add_argument(
-        "--resume", action="store_true", help="keep results in --report, except failures of the host (rate limits, CPUs, disk, image builds)"
+        "--resume",
+        action="store_true",
+        help="keep results in --report, except failures of the host (rate limits, CPUs, disk, image builds)",
     )
     a = ap.parse_args()
     if a.order:
