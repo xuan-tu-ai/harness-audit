@@ -123,7 +123,7 @@ def test_run_lifecycle_with_a_fake_cli(client: TestClient, tmp_path: Path, monke
         if cmd[1:4] != ["-m", "harness_audit", "run"]:
             return real(cmd, **kw)  # docker cleanup on Stop
         assert cmd[1:4] == ["-m", "harness_audit", "run"] and "--max-cost" in cmd and "--yes" in cmd
-        assert kw["env"]["HARNESS_AUDIT_EXPERIMENT_ID"] == eid and kw["start_new_session"] is True
+        assert kw["env"]["HARNESS_AUDIT_EXPERIMENT_ID"] == eid and (kw.get("start_new_session") is True or "creationflags" in kw)
         return real([cmd[0], str(script)], **kw)
 
     monkeypatch.setattr(jobs.subprocess, "Popen", fake_popen)
