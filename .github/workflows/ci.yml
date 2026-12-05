@@ -28,6 +28,40 @@ jobs:
       - name: Test
         run: uv run pytest -q
 
+  ui:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - name: Build the web app
+        run: |
+          npm --prefix ui ci
+          npm --prefix ui run build
+      - name: Committed build matches ui/ source
+        run: |
+          git add -A src/harness_audit/ui/static
+          git diff --cached --exit-code --stat src/harness_audit/ui/static || {
+            echo "::error::src/harness_audit/ui/static is out of date. Run: npm --prefix ui ci && npm --prefix ui run build, then commit it."
+            exit 1
+          }
+      - uses: astral-sh/setup-uv@v6
+      - name: Wheel ships the web app and task sets
+        run: |
+          uv build --wheel --out-dir dist
+          python3 - <<'EOF'
+          import glob, zipfile
+          names = zipfile.ZipFile(glob.glob("dist/*.whl")[0]).namelist()
+          need = ["harness_audit/ui/static/index.html", "harness_audit/_examples/harness_a/harness.yaml",
+                  "harness_audit/_examples/polyglot/splits.yaml", "harness_audit/_examples/skillsbench/selection40.yaml"]
+          missing = [n for n in need if n not in names]
+          assert not missing, missing
+          print(len(names), "files in the wheel")
+          EOF
+
   action:
     runs-on: ubuntu-latest
     steps:

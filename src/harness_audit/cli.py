@@ -190,6 +190,42 @@ def run(
     raise typer.Exit(exit_code(res, fail_on))
 
 
+@app.command()
+def ui(
+    port: int = typer.Option(37800, "--port", "-p", help="Port on 127.0.0.1 (the next free one if taken)."),
+    home: Path | None = typer.Option(
+        None, "--home", help="Data folder for experiments, tasks and cache (default ~/.harness-audit or $HARNESS_AUDIT_HOME)."
+    ),
+    no_open: bool = typer.Option(False, "--no-open", help="Do not open a browser."),
+) -> None:
+    """Open the web app: run experiments, watch them, read and compare the results."""
+    import secrets
+    import socket
+    import webbrowser
+
+    import uvicorn
+
+    from .ui.server import create_app, default_home
+
+    def free(p: int) -> bool:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            return s.connect_ex(("127.0.0.1", p)) != 0
+
+    chosen = next((p for p in range(port, port + 50) if free(p)), None)
+    if chosen is None:
+        typer.echo(f"error: no free port in {port}-{port + 49}", err=True)
+        raise typer.Exit(EXIT_INPUT)
+    token = secrets.token_urlsafe(24)
+    data = (home or default_home()).expanduser()
+    app_ = create_app(data, token=token, allowed_hosts={f"127.0.0.1:{chosen}", f"localhost:{chosen}"})
+    url = f"http://127.0.0.1:{chosen}/?token={token}"
+    typer.echo(f"harness-audit {__version__} UI: {url}")
+    typer.echo(f"data folder: {data}   (Ctrl+C to stop)")
+    if not no_open:
+        webbrowser.open(url)
+    uvicorn.run(app_, host="127.0.0.1", port=chosen, log_level="warning")
+
+
 def _version_callback(value: bool) -> None:
     if value:
         typer.echo(__version__)

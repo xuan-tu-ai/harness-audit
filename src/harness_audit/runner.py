@@ -52,6 +52,9 @@ class ExperimentConfig(BaseModel):
     seeds: int = Field(3, ge=1)
     aa: bool = True
     splits: list[str] = Field(default_factory=lambda: ["admission", "report", "retention"])
+    task_ids: list[str] | None = Field(
+        None, description="run only these task ids (a quick trial; too few tasks for a conclusion)"
+    )
     per_run_max_usd: float = Field(0.25, gt=0)
     timeout_s: float = Field(600, gt=0)
     eval_timeout_s: float = Field(60, gt=0)
@@ -115,6 +118,11 @@ def load_experiment(path: str | Path, seeds: int | None = None, aa: bool | None 
     base = p.parent
     all_tasks = load_tasks(base / cfg.tasks_dir)
     tasks = [t for t in all_tasks if t.spec.split in cfg.splits]
+    if cfg.task_ids is not None:
+        unknown = sorted(set(cfg.task_ids) - {t.id for t in all_tasks})
+        if unknown:
+            raise InputError(f"{p}: unknown task ids {unknown[:5]}")
+        tasks = [t for t in tasks if t.id in set(cfg.task_ids)]
     if not tasks:
         raise InputError(f"{p}: no tasks in splits {cfg.splits}")
     return Experiment(p, cfg, tasks, all_tasks, load_harness(base / cfg.harness_a), load_harness(base / cfg.harness_b))
@@ -438,6 +446,10 @@ class Runner:
             decoding=res.decoding,
             runtime=res.runtime,
         )
+        # What the scorer said, kept with the record so a reader can see why a run failed.
+        rec.eval = {"passed": sc.passed, "total": sc.total, "failures": sc.failures[:10], "error": sc.error}  # type: ignore[attr-defined]
+        if res.error:
+            rec.error = res.error[:500]  # type: ignore[attr-defined]
         (entry / "record.json").write_text(rec.model_dump_json(), encoding="utf-8")
         (entry / "detail.json").write_text(
             json.dumps(

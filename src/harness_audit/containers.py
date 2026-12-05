@@ -234,7 +234,9 @@ class TaskContainer:
             raise ContainerError(f"{task.id} is not a container task")
         image = build_image(task, ca_bundle=ca_bundle, proxy=host_proxy())
         name = f"harness-audit-{uuid.uuid4().hex[:12]}"
-        args = ["run", "-d", "--name", name, "--network", INTERNAL_NETWORK]
+        args = ["run", "-d", "--name", name, "--network", INTERNAL_NETWORK, "--label", "harness-audit=1"]
+        if os.environ.get("HARNESS_AUDIT_EXPERIMENT_ID"):  # lets the UI's Stop button remove this run's containers
+            args += ["--label", f"harness-audit.experiment={os.environ['HARNESS_AUDIT_EXPERIMENT_ID']}"]
         cpus = min(spec.cpus, float(os.cpu_count() or 1))  # a task may ask for more CPUs than the host has
         args += ["--cpus", str(cpus), "--memory", f"{spec.memory_mb}m", "--entrypoint", "sleep"]
         for host, inside in (mounts or {}).items():

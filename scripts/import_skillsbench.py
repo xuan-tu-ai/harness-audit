@@ -21,47 +21,12 @@ For each task ``<name>`` in the list this writes ``<out>/<name>/``:
 from __future__ import annotations
 
 import argparse
-import shutil
 import subprocess
 from pathlib import Path
 
 import yaml
 
-
-def split_task_md(text: str) -> tuple[dict, str]:
-    if not text.startswith("---"):
-        return {}, text.strip()
-    _, front, body = text.split("---", 2)
-    return yaml.safe_load(front) or {}, body.strip()
-
-
-def import_one(src: Path, out: Path, split: str, source: str) -> None:
-    meta, body = split_task_md((src / "task.md").read_text(encoding="utf-8"))
-    sandbox, agent, verifier = meta.get("sandbox") or {}, meta.get("agent") or {}, meta.get("verifier") or {}
-    if out.exists():
-        shutil.rmtree(out)
-    out.mkdir(parents=True)
-    env = src / "environment"
-    shutil.copytree(env, out / "workspace", ignore=lambda d, names: ["skills"] if Path(d) == env else [])
-    if (env / "skills").is_dir():
-        shutil.copytree(env / "skills", out / "skills")
-    shutil.copytree(src / "verifier", out / "evaluator")
-    if (src / "oracle").is_dir():
-        shutil.copytree(src / "oracle", out / "oracle")
-    spec = {
-        "id": f"skillsbench/{src.name}",
-        "group": (meta.get("metadata") or {}).get("category") or "skillsbench",
-        "split": split,
-        "prompt": body,
-        "source": source,
-        "container": {
-            "cpus": float(sandbox.get("cpus", 1)),
-            "memory_mb": int(sandbox.get("memory_mb", 4096)),
-            "agent_timeout_s": float(agent.get("timeout_sec", 900)),
-            "verifier_timeout_s": float(verifier.get("timeout_sec", 900)),
-        },
-    }
-    (out / "task.yaml").write_text(yaml.safe_dump(spec, sort_keys=False, width=10_000, allow_unicode=True), encoding="utf-8")
+from harness_audit.importers import import_skillsbench_task as import_one
 
 
 def main() -> None:
