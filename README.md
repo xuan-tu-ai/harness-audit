@@ -1,5 +1,7 @@
 # harness-audit
 
+**English** · [Tiếng Việt](docs/i18n/README.vi.md)
+
 [![CI](https://github.com/xuan-tu-ai/harness-audit/actions/workflows/ci.yml/badge.svg)](https://github.com/xuan-tu-ai/harness-audit/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
@@ -8,16 +10,18 @@ versions of an agent harness (A = before, B = after) and returns a verdict for e
 that a reported improvement rests on: **Selection, Activation, Attribution, Improvement**. Each verdict
 is `PASS`, `PARTIAL`, `FAIL` or `UNKNOWN`, with the reasons and the numbers behind them.
 
+It comes with a local web app: pick a task set and a model, see the cost before you spend anything, watch
+the runs, and read the result in plain words, with the statistics one click away.
+
 The four claims are defined in §6 of the technical report *Harness Self-Evolution: Theory, Algorithms, Evaluation, Applications, and Impact*
 (Wei et al., 2026, [OpenReview](https://openreview.net/pdf?id=m5jsFGXUM2)), the companion of the preprint *Self-Evolving Agent Harness*
 ([arXiv:2610.18813](https://arxiv.org/abs/2610.18813)), which gives the admission gate (Eq. 8). The evidence
 rubric is from the repository [zgcagi/Harness-RSI](https://github.com/zgcagi/Harness-RSI) (CC BY 4.0). harness-audit is an independent
 implementation; see [Attribution](#attribution-and-citation).
 
-![harness-audit HTML report: verdict cards for the four claims and effect estimates with intervals](docs/assets/report-synthetic.png)
+![The harness-audit web app: the result of an experiment in plain words, A and B scores, cost, and the four checks](docs/assets/ui-detail.png)
 
-<sub>Report rendered from **synthetic data** (`harness-audit synth --scenario double_tokens`), in which B
-wins only by using about twice the output tokens, turns and tool calls. It shows the report format, not a
+<sub>Screenshot of a **demo experiment built from synthetic data** (the app's "Load demo data" button), not a
 real result. Real-run results: see [Dogfood results](#dogfood-results).</sub>
 
 ## Why
@@ -40,9 +44,36 @@ harness-audit makes those checks routine for your own harness changes, in a term
 
 ## Quick start
 
+You need Python 3.10 or newer. [pipx](https://pipx.pypa.io) or [uv](https://docs.astral.sh/uv/) install
+harness-audit in its own environment. It is not on PyPI yet, so install it from GitHub:
+
 ```bash
-pip install "harness-audit @ git+https://github.com/xuan-tu-ai/harness-audit"
+pipx install "harness-audit[claude] @ git+https://github.com/xuan-tu-ai/harness-audit"
 ```
+
+```bash
+harness-audit ui
+```
+
+Or run it once without installing:
+
+```bash
+uvx --from "harness-audit[claude] @ git+https://github.com/xuan-tu-ai/harness-audit" harness-audit ui
+```
+
+`harness-audit ui` opens the app in your browser at `http://127.0.0.1:37800`. The first screen walks you
+through three steps:
+
+1. **Setup check**: Python, the Claude Agent SDK and CLI, your API key variable, Docker, git, disk space.
+   Each problem comes with the command that fixes it.
+2. **Load demo data**: three experiments built from synthetic data, to see what a result looks like. Free.
+3. **New experiment**: run harness A and B on a real task set. You see the estimated cost and set a hard
+   cap before anything is spent.
+
+Real runs need an Anthropic API key in an environment variable (`export ANTHROPIC_API_KEY=...` in the shell
+that starts `harness-audit ui`). The SkillsBench task sets also need Docker.
+
+### Or in a terminal
 
 ```bash
 harness-audit synth --scenario double_tokens --out demo
@@ -55,6 +86,58 @@ harness-audit audit demo/runs.jsonl --manifest demo/manifest.yaml --out demo/rep
 The last command prints the four verdicts and writes `demo/report/report.html`, `report.md` and
 `audit.json`. `harness-audit synth --scenario list` shows the other synthetic scenarios, one per planted
 defect.
+
+## The web app
+
+| | |
+|---|---|
+| ![Experiments list](docs/assets/ui-list.png) | **Experiments.** One card per experiment, with the result in one sentence, the 95% range, the cost and the four checks. Running experiments show live progress. |
+| ![New experiment, step 1 of 4](docs/assets/ui-new.png) | **New experiment.** Four steps: task set, model, size and budget, review. Start with a *quick trial* (a few tasks) to check the setup for cents, then run the full set. |
+| ![Comparing three experiments](docs/assets/ui-compare.png) | **Compare.** Put experiments side by side: the B − A difference with its range for each, and the tasks they share. |
+
+On an experiment's page:
+
+- **Result**: "B is better than A by 12 points", with the range the true difference is likely in, how often
+  B actually loaded and used the change, and the cost of B relative to A. When one of the checks is not a
+  clear pass, a warning says the gain may not come from the change.
+- **The four checks**: each claim in plain words, then every check behind it and why it passed or not.
+- **By task** and **Runs**: per-task scores for A and B; click a run to see its trace (the tools it called,
+  whether it loaded and used the change) and the scorer's output.
+- **Full report**: the same HTML report the terminal command writes.
+
+The app is in English and Vietnamese (Settings → Language) and has a light and a dark theme.
+
+### Cost control
+
+Nothing is spent until you press **Start**. Before that you see how many runs are planned, how many are
+already cached (free), a typical and a worst-case cost, and you set a maximum. A run that could cross the
+maximum is not started, and each run has its own cap. **Stop** ends the run at once and removes its
+containers. Cached runs are reused when you run an experiment again.
+
+### Your data and your keys
+
+- Everything stays on your computer, in `~/.harness-audit/` (change it with `--home` or
+  `HARNESS_AUDIT_HOME`): `experiments/` (one folder per experiment, with its runs, report and log),
+  `tasks/` (downloaded SkillsBench tasks), `cache/` (finished runs, reused for free).
+- The app never asks for, stores or shows an API key. You choose which environment variable a run reads
+  (`ANTHROPIC_API_KEY` by default), and the app only shows whether it is set.
+- The server listens on `127.0.0.1` only. The address it prints carries a random session token; requests
+  without it, or from another site, are refused.
+- **Settings → Add a results folder** adds runs made elsewhere (any folder with a `runs.jsonl` and a
+  `manifest.yaml`). Started from a checkout of this repository, the app also lists the experiments
+  published in [`results/`](results/) as **Published**.
+
+### Troubleshooting
+
+Open **Setup check** in the app; it is the first place to look. Common cases:
+
+| Problem | Fix |
+|---|---|
+| "No API key variable is set" | `export ANTHROPIC_API_KEY=...` in the same shell, then start `harness-audit ui` again. A key in another variable (e.g. `CLAUDE_API_KEY`) works too: choose it in step 2 of New experiment. |
+| SkillsBench needs Docker | Start Docker Desktop, or `sudo systemctl start docker` on Linux. |
+| Port 37800 is taken | The app uses the next free port and prints it. Or pass `--port`. |
+| The browser does not open | Copy the address `harness-audit ui` prints (with its `?token=`) into a browser. |
+| Polyglot runs are not isolated | Isolating runs from the hidden tests and the network needs Linux; on macOS and Windows the app says so on the task set's card. |
 
 ## The four claims
 
@@ -186,7 +269,7 @@ The action appends `report.md` to the job summary and fails the step according t
 
 `harness-audit run` runs harness A and B on a task set with the
 [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview), records traces, scores each run
-with an evaluator outside the harness, caches the results and audits them.
+with an evaluator outside the harness, caches the results and audits them. The web app runs this same command.
 
 ```bash
 pip install "harness-audit[claude] @ git+https://github.com/xuan-tu-ai/harness-audit"
@@ -225,6 +308,9 @@ runs; the dry-run estimate is $0.58 typical and $6.34 worst case (heuristic, bef
 it).
 
 ## Dogfood results
+
+The run data of the four experiments below was lost with the machine they ran on; their write-ups remain.
+From now on, published experiments keep their runs, manifest and audit in [`results/`](results/).
 
 **Claude Haiku 5.5, 40 SkillsBench tasks (2026-12-01)**: 40 tasks drawn by a fixed shuffle, 3 runs per task
 and arm, $3.58. Pass rate A 46/120 (38%), B 57/120 (48%); paired difference +0.098, 95% CI [−0.003, +0.203],
@@ -302,6 +388,8 @@ harness.
   credited gain several rounds later) are out of scope.
 - The rubric's `C/O` boundary is a judgement; harness-audit fixes one reading of it in code. Thresholds are
   configurable in the manifest.
+- The reasons the checks give (written by the audit, not the web app) are in English only, also when the app
+  is set to Vietnamese.
 
 ## Development
 
@@ -309,6 +397,26 @@ harness.
 uv sync --all-extras
 uv run ruff check . && uv run ruff format --check .
 uv run pytest
+```
+
+The web app's source is in `ui/` (React, TypeScript, Vite). Its build is committed in
+`src/harness_audit/ui/static/`, so installing harness-audit needs no Node. After changing `ui/`, rebuild and
+commit the result; CI fails if the committed build does not match the source:
+
+```bash
+npm --prefix ui ci && npm --prefix ui run build
+```
+
+To work on it with hot reload, start the app on its default port in one terminal and the Vite dev server
+in another. Open the address the app prints once (it sets the session cookie), then open
+`http://127.0.0.1:5173`, which forwards `/api` to port 37800:
+
+```bash
+uv run harness-audit ui --port 37800
+```
+
+```bash
+npm --prefix ui run dev
 ```
 
 ## Attribution and citation
